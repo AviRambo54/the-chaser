@@ -7,65 +7,173 @@
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: אב־טיפוס עובד של אולפן טריוויה – מסכים זמניים עד שהעיצוב הסופי יגיע
-   IDEA: לוח המרדף המואר – מסך מנחה גדול, טלפונים כשלטים
-   PICTURE: הסולם בשלב המרדף, הקוד הענק בלובי
-   COLOUR and TYPE: כחול אולפן, כחול חשמלי לשחקנים, אדום לצ׳ייסר; Secular One + Assistant
-   LAYOUT: עמודה אחת; במסך המנחה סולם לצד השאלה */
-:root{color-scheme:dark;--bg:#0b1442;--ink:#fff;--mut:#b9c3f2;--blue:#2f7bff;--blue2:#5aa0ff;--red:#e8283a;--red2:#ff5a66;--dim:#1c2a7e;--line:rgba(255,255,255,.16);--ok:#17a65e}
+/* ===== Night Pursuit – סקין לפי chase-studio-kit (צבעים ומידות מ-manifest/components) =====
+   כל המשטחים בנויים ב-CSS: clip-path עם פינות חתוכות, מילוי ב-::before, משולש מבטא ב-::after.
+   --e קו מתאר, --f1/--f2 מילוי, --a צבע מבטא. גוון המסך (body[data-tone]) קובע את --acc. */
+:root{color-scheme:dark;--studio:#0A1324;--ink:#F3FAFF;--mut:#95A8BD;--edge:#526A7C;
+ --cy:#39DCEB;--co:#FF636E;--au:#FFC66B;--gr:#61E6AC;--acc:var(--cy);--shadow:#020812}
+body[data-tone="co"]{--acc:var(--co)}body[data-tone="au"]{--acc:var(--au)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:17px/1.5 "Assistant",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(1100px 560px at 50% -10%,#2a3fb0,transparent 60%),linear-gradient(180deg,#121d5c,var(--bg));background-attachment:fixed}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(4vw,14px);max-width:1100px;margin:auto}
-.logo{font:400 28px/1 "Secular One"}
-.badge{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
-main{max-width:1100px;margin:auto;padding:0 max(4vw,12px) 32px}
-.card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3.4vw,32px);max-width:760px;margin:2vh auto 0}
-.wide{max-width:1100px}
-.center{text-align:center}
-h1,h2{font-family:"Secular One";font-weight:400;line-height:1.08;margin:.1em 0 .4em;text-wrap:balance}
-h1{font-size:clamp(30px,6vw,48px)}h2{font-size:clamp(22px,4vw,30px)}
-.lead,.mut{color:var(--mut)}.lead{margin:0 0 16px}
-.k{color:var(--blue2);font-weight:800;font-size:15px}
-.btn{display:block;width:100%;margin-top:14px;min-height:58px;border:0;border-radius:999px;background:#fff;color:var(--bg);font:400 22px "Secular One"}
-.btn.alt{background:var(--dim);color:#fff;border:2px solid var(--line)}
-.btn:disabled{opacity:.45}
-input{height:52px;border-radius:12px;border:2px solid var(--line);background:#0e1850;color:#fff;font:700 18px "Assistant";padding:0 14px;width:100%;margin-top:8px}
-#code{letter-spacing:6px;text-transform:uppercase;text-align:center;font-size:26px}
-.err{color:var(--red2);font-weight:700;min-height:1.5em;margin-top:8px}
-.code{font:400 clamp(56px,14vw,120px)/1 "Secular One";letter-spacing:10px;text-align:center;margin:10px 0}
-.list{display:grid;gap:8px;margin:14px 0}
-.list>div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.07)}
-.list b{white-space:nowrap}
-.off{opacity:.45}
-.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.ch{border:2px solid var(--line);background:var(--dim);border-radius:14px;padding:10px;min-height:56px;font-weight:700}
-.ch.on{background:var(--red);border-color:#fff}
-.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.clock{width:78px;height:78px;flex:none;border-radius:50%;display:grid;place-items:center;font:400 26px "Secular One";background:radial-gradient(circle at 40% 35%,#3a5cff,#14206a);border:3px solid #fff;font-variant-numeric:tabular-nums}
-.big{font:400 clamp(26px,6vw,40px) "Secular One";white-space:nowrap}
-.q{font:700 clamp(20px,3.6vw,28px)/1.3 "Assistant";margin-bottom:14px;text-wrap:balance}
-.opts{display:grid;gap:10px}
-.opt{position:relative;display:block;width:100%;min-height:58px;border-radius:16px;background:#1e2c86;border:2px solid var(--line);font:700 19px "Assistant";text-align:right;padding:12px 18px}
+html{background:#070c16}
+body{margin:0;color:var(--ink);font:17px/1.5 "Assistant",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+ background:radial-gradient(ellipse at 50% 15%,#20354e 0%,#0b1525 68%,#070c16 100%) fixed}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+h1,h2{font-family:"Secular One";font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,5.4vw,60px)}h2{font-size:clamp(22px,3.4vw,36px)}
+.lead,.mut{color:var(--mut)}.lead{margin:0;font-size:clamp(16px,1.6vw,20px)}
+.k{color:var(--acc);font-weight:800;font-size:clamp(14px,1.4vw,18px);letter-spacing:.02em}
+
+/* ---- שלד העור המשותף ---- */
+.pn,.btn,.opt,.offer,.row,.list>div,.ch,.tag{position:relative;isolation:isolate;--c:16px;--i:2px;
+ --e:var(--edge);--f1:#192D43;--f2:#081424;--a:var(--acc);
+ clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));background:var(--e)}
+.pn::before,.btn::before,.opt::before,.offer::before,.row::before,.list>div::before,.ch::before,.tag::before{content:"";position:absolute;inset:var(--i);z-index:-1;
+ clip-path:polygon(calc(var(--c) - 1px) 0,100% 0,100% calc(100% - var(--c) + 1px),calc(100% - var(--c) + 1px) 100%,0 100%,0 calc(var(--c) - 1px));
+ background:linear-gradient(var(--a),var(--a)) calc(var(--c) + 4px) 3px/62% 2px no-repeat,linear-gradient(var(--f1),var(--f2))}
+/* משולש מבטא בצד שמאל (כמו ברכיבי הכפתור) */
+.btn::after,.opt::after,.offer::after,.row::after,.ch::after{content:"";position:absolute;left:calc(var(--i) + 8px);top:50%;width:9px;height:16px;transform:translateY(-50%);
+ background:var(--a);clip-path:polygon(0 0,100% 50%,0 100%);opacity:.95}
+/* לוחות: פס אנכי ושריטות בפינה */
+.pn::before{background:
+ linear-gradient(var(--a),var(--a)) 8px 50%/4px 42% no-repeat,
+ linear-gradient(var(--a),var(--a)) calc(100% - 10px) 10px/3px 26px no-repeat,
+ repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--a) 60%,transparent) 7px 9px) calc(100% - 26px) calc(100% - 9px)/56px 12px no-repeat,
+ linear-gradient(var(--a),var(--a)) calc(var(--c) + 4px) 3px/62% 2px no-repeat,
+ linear-gradient(#1B2E45,#0A1424)}
+.pn{--c:22px;padding:clamp(14px,2.2vw,28px) clamp(18px,3vw,40px)}
+
+/* ---- וריאציות צבע לפי components/svg ---- */
+.v-sec,.btn.alt,.opt,.ch,.row{--e:rgba(149,168,189,.8);--f1:#1D3B52;--f2:#102235;--a:var(--mut)}
+.v-pri,.btn{--e:var(--cy);--f1:#1A8194;--f2:#0A4458;--a:var(--cy)}
+.v-prs,.opt.pick,.row.p,.tag{--e:var(--cy);--f1:#287687;--f2:#103B54;--a:var(--cy)}
+.v-ok,.opt.ok{--e:var(--gr);--f1:#247C60;--f2:#154735;--a:var(--gr)}
+.v-bad,.opt.bad,.row.x{--e:var(--co);--f1:#8C293A;--f2:#421B2D;--a:var(--co)}
+.v-ch,.ch.on,.row.c,.tag.c,.offer.o0{--e:var(--co);--f1:#7B3546;--f2:#3F1B2D;--a:var(--co)}
+.v-au,.row.home,.offer.o1{--e:var(--au);--f1:#896126;--f2:#453219;--a:var(--au)}
+.offer.o2{--e:var(--cy);--f1:#1A8194;--f2:#0A4458;--a:var(--cy)}
+body[data-tone="co"] .btn:not(.alt){--e:var(--co);--f1:#7B3546;--f2:#3F1B2D;--a:var(--co)}
+.btn.alt{--e:rgba(149,168,189,.8)}
+.btn:disabled,.offer:disabled:not(.o0):not(.o1):not(.o2){--e:rgba(149,168,189,.45);--f1:#2A3340;--f2:#1A202B;--a:#95A8BD;color:#9aa6b4;cursor:default}
 .opt:disabled{cursor:default}
-.opt.pick{border-color:#fff}.opt.ok{background:var(--ok)}.opt.bad{background:var(--red)}
-.tag{position:absolute;left:10px;top:50%;transform:translateY(-50%);font:700 13px "Assistant";background:#0b1442;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
-.tag.c{border-color:var(--red2)}
-.msg{min-height:1.6em;margin-top:12px;font-weight:800;font-size:19px;text-align:center}
-.split{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
-.ladder{display:grid;gap:6px;padding:14px;border-radius:20px;background:#08103a;border:1px solid var(--line)}
-.row{height:38px;border-radius:999px;background:var(--dim);display:flex;align-items:center;justify-content:center;font:400 17px "Secular One";white-space:nowrap}
-.row.c{background:var(--red)}.row.p{background:var(--blue2)}.row.x{background:repeating-linear-gradient(45deg,var(--red) 0 10px,#7a0f18 10px 20px)}.row.home{background:#e9eeff;color:var(--bg)}
-.track{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.track i{width:22px;height:22px;border-radius:50%;background:var(--blue)}.track i.r{background:var(--red)}
-.offer{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border-radius:999px;border:2px solid var(--line);background:var(--dim);padding:14px 24px;margin-top:10px;min-height:70px}
-.offer b{font:400 28px "Secular One";white-space:nowrap}
-.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue2)}
-@media(max-width:700px){.split{grid-template-columns:minmax(0,1fr)}.row{height:26px;font-size:14px}.ladder{gap:4px;padding:10px}.clock{width:64px;height:64px;font-size:22px}}
+.opt.pick,.opt.ok,.opt.bad{--i:3px}
+/* פוקוס מקלדת: clip-path חותך outline, לכן מדגישים את קו המתאר */
+.btn:focus-visible,.opt:focus-visible,.offer:focus-visible,.ch:focus-visible{outline:none;--e:#fff;--i:4px}
+input:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--cy)}
+@media(hover:hover){.btn:not(:disabled):hover,.opt:not(:disabled):hover,.offer:not(:disabled):hover,.ch:hover{filter:brightness(1.18)}}
+.btn:not(:disabled):active,.opt:not(:disabled):active,.offer:not(:disabled):active{transform:translateY(1px)}
+
+/* ---- כותרת עליונה ---- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:14px auto 0;width:calc(100% - 2*max(3vw,12px));padding:10px clamp(16px,2.4vw,30px)}
+.top::before{background:linear-gradient(var(--a),var(--a)) calc(var(--c) + 4px) 3px/62% 2px no-repeat,linear-gradient(var(--a),var(--a)) 0 calc(100% - 2px)/30% 2px no-repeat,linear-gradient(#1B2E45,#0A1424)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{font:400 clamp(26px,3vw,38px)/1 "Secular One"}
+.chv{display:flex;gap:2px}.chv i{width:13px;height:24px;background:var(--acc);clip-path:polygon(0 0,45% 0,100% 50%,45% 100%,0 100%,55% 50%)}
+.chv i:nth-child(3){opacity:.45}.chv i:nth-child(2){opacity:.7}
+.stat{display:flex;flex-direction:column;align-items:flex-end;text-align:left;line-height:1.25}
+#ph{color:var(--acc);font-weight:800;font-size:clamp(14px,1.4vw,18px)}
+.badge{font-size:12px;color:var(--mut)}
+
+main{max-width:1240px;margin:auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px) 40px}
+.scr{display:grid;gap:clamp(12px,1.6vw,18px);max-width:760px;margin:0 auto}
+.scr.wide{max-width:1240px}
+.center{text-align:center}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,2.4vw,32px);align-items:start}
+.col{display:grid;gap:clamp(12px,1.6vw,18px);align-content:start}
+.ttl{text-align:center;padding-block:clamp(18px,3vw,40px)}
+.ttl .k{display:block;margin-bottom:6px}
+.money{color:var(--au)}
+
+/* ---- שברונים דקורטיביים ---- */
+.hero{display:flex;justify-content:center;gap:clamp(6px,1vw,12px);margin:clamp(6px,2vh,24px) 0}
+.hero i{width:clamp(48px,7vw,92px);height:clamp(80px,12vw,160px);background:var(--acc);clip-path:polygon(0 0,40% 0,100% 50%,40% 100%,0 100%,60% 50%)}
+.hero i:nth-child(3){opacity:.4}.hero i:nth-child(2){opacity:.68}
+
+/* ---- כפתורים ושדות ---- */
+.btn{display:block;width:100%;min-height:clamp(58px,6.4vw,76px);padding:8px 36px;font:400 clamp(20px,2.2vw,28px) "Secular One";color:var(--ink)}
+.err{color:var(--co);font-weight:700;min-height:1.5em;text-align:center}
+label{display:block;font-weight:700;color:var(--mut)}
+input{display:block;height:58px;border:0;width:100%;margin-top:8px;color:var(--ink);font:700 19px "Assistant";padding:0 18px;
+ clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+ background:linear-gradient(#192D43,#081424);box-shadow:inset 0 0 0 2px var(--edge)}
+#code{letter-spacing:8px;text-transform:uppercase;text-align:center;font-size:28px}
+
+/* ---- קוד המשחק ---- */
+.codepl{text-align:center}
+.code{font:400 clamp(64px,10vw,140px)/1 "Secular One";letter-spacing:.12em;margin:8px 0;direction:ltr}
+
+/* ---- רשימות ושורות ניקוד ---- */
+.list{display:grid;gap:8px}
+.list>div{--c:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:clamp(48px,4.6vw,60px);padding:6px 20px 6px 16px;font-weight:700;font-size:clamp(16px,1.5vw,20px)}
+.list>div::before{background:linear-gradient(var(--cy),var(--cy)) calc(var(--c) + 4px) 3px/62% 2px no-repeat,linear-gradient(#1B2E45,#0A1424)}
+.list>div:nth-child(even)::before{background:linear-gradient(var(--mut),var(--mut)) calc(var(--c) + 4px) 3px/62% 2px no-repeat,linear-gradient(#1B2E45,#0A1424)}
+.list>div>span:first-child{display:flex;align-items:center;gap:12px}
+.list>div>span:first-child::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--cy)}
+.list b{white-space:nowrap;color:var(--au)}
+.list .is-ch b{color:var(--co)}.list .is-ch>span:first-child::before{background:var(--co)}
+.list .is-home>span:first-child::before{background:var(--gr)}
+.list .is-out{opacity:.6}
+.off{opacity:.45}
+.list .mut::before{display:none}
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ch{--c:10px;min-height:52px;padding:8px 22px;font-weight:700;color:var(--ink)}
+.list .ch{min-height:40px;padding:4px 22px;font-size:15px}
+
+/* ---- שעון ---- */
+.clock{--s:clamp(76px,8vw,104px);width:var(--s);height:var(--s);flex:none;border-radius:50%;display:grid;place-items:center;
+ font:400 calc(var(--s)*.3)/1 "Secular One";font-variant-numeric:tabular-nums;color:var(--ink);
+ background:
+  radial-gradient(circle closest-side,#0A1628 0 67%,transparent 67.5%),
+  radial-gradient(circle closest-side,transparent 0 67%,#12263B 67.5% 76%,#40586B 76.5% 77.5%,transparent 78%),
+  radial-gradient(circle closest-side,transparent 0 86.5%,var(--acc) 87% 91%,#12263B 91.5% 93%,#455E70 93.5% 95%,#030A16 95.5%),
+  repeating-conic-gradient(from -1.5deg,color-mix(in srgb,var(--acc) 75%,transparent) 0 3deg,#12263B 3deg 30deg)}
+.clock.xl{--s:clamp(150px,22vw,330px)}
+
+/* ---- HUD: שעון + לוח מידע ---- */
+.hud{display:flex;align-items:center;gap:clamp(10px,1.6vw,20px)}
+.hud>.pn{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:clamp(76px,8vw,104px);padding-block:10px}
+.hud .k{font-size:13px}
+.big{font:400 clamp(28px,4.4vw,52px)/1.05 "Secular One";white-space:nowrap}
+
+/* ---- שאלה ותשובות ---- */
+.qp{text-align:center;padding-block:clamp(18px,3vw,38px)}
+.q{font:700 clamp(21px,2.8vw,36px)/1.3 "Assistant";text-wrap:balance}
+.opts{display:grid;gap:clamp(8px,1vw,12px)}
+.opt{--c:12px;display:flex;align-items:center;gap:14px;width:100%;min-height:clamp(58px,5.6vw,74px);text-align:right;padding:10px 22px 10px 70px;font:700 clamp(18px,1.9vw,24px) "Assistant";color:var(--ink)}
+.opt .L{color:var(--a);font-weight:800}
+.opt.pick .L,.opt.ok .L,.opt.bad .L{color:#fff}
+.tag{--c:8px;--i:1.5px;position:absolute;left:28px;top:50%;transform:translateY(-50%);font:700 13px "Assistant";padding:3px 12px;color:var(--ink)}
+.msg{min-height:1.6em;font-weight:800;font-size:clamp(17px,1.8vw,22px);text-align:center;color:var(--acc)}
+.msg .clk{display:inline}
+
+/* ---- סולם ---- */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:clamp(16px,2.4vw,32px);align-items:start}
+.ladder{display:grid;gap:7px;padding:14px}
+.ladder::before{background:linear-gradient(var(--a),var(--a)) calc(var(--c) + 4px) 3px/62% 2px no-repeat,linear-gradient(#11203a,#070f1d)}
+.row{--c:10px;height:clamp(38px,4vw,50px);display:flex;align-items:center;justify-content:center;font:400 clamp(16px,1.7vw,21px) "Secular One";white-space:nowrap;color:var(--ink)}
+.row:not(.p):not(.c):not(.x):not(.home)::after{opacity:.5}
+.row.home{color:var(--au)}
+
+/* ---- הצעות ---- */
+.offer{--c:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:14px 26px 14px 44px;min-height:clamp(80px,8vw,104px);text-align:right;color:var(--ink)}
+.offer span{display:flex;flex-direction:column;font-weight:700;color:var(--mut);font-size:15px}
+.offer span em{font-style:normal;color:var(--a);font-weight:800;font-size:16px}
+.offer b{font:400 clamp(26px,3vw,38px) "Secular One";white-space:nowrap}
+button.offer:disabled{opacity:.6;cursor:default}
+
+/* ---- מסלול הגמר ---- */
+.track{display:flex;flex-wrap:wrap;gap:8px;padding:16px 30px 16px 22px}
+.track i{width:clamp(30px,4vw,52px);height:clamp(22px,2.6vw,34px);background:#11273A;box-shadow:inset 0 0 0 2px var(--cy);
+ clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.track i.r{background:linear-gradient(#FF8F95,var(--co));box-shadow:inset 0 0 0 2px #FFB1AB}
+
+@media(max-width:820px){.duo,.split{grid-template-columns:minmax(0,1fr)}.split .ladder{order:-1}}
+@media(max-width:700px){.row{height:30px;font-size:15px}.ladder{gap:4px;padding:10px}.top{margin-top:8px}.logo{font-size:26px}
+ .opt{padding-left:60px}.tag{left:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top"><div class="logo">מרדף!</div><span class="badge" id="net">מתחבר לרשת…</span></header>
+<header class="top pn"><div class="brand"><span class="chv" aria-hidden="true"><i></i><i></i><i></i></span><div class="logo">מרדף!</div></div><div class="stat"><span id="ph"></span><span class="badge" id="net">מתחבר לרשת…</span></div></header>
 <main id="app"></main>
 <script>
 {
@@ -504,81 +612,94 @@ const chName=()=>{const s=S();return s.ch.type==="ai"?CH[s.ch.lv].n:nameOf(s.ch.
 const myId=()=>CLIENT&&CLIENT.me;
 const meP=()=>(S().players||[]).find(p=>p.id===myId());
 
-const qBlock=(q,opt={})=>`<div class="q">${esc(Q[q.id][0])}</div><div class="opts">${q.o.map(o=>{
+const LET="אבג";
+const qBlock=(q,opt={})=>`<div class="pn qp"><div class="q">${esc(Q[q.id][0])}</div></div><div class="opts">${q.o.map((o,i)=>{
  const cls=[opt.pick===o?"pick":"",opt.reveal&&o===0?"ok":"",opt.reveal&&opt.bad===o&&o!==0?"bad":""].join(" ");
  const tags=(opt.tags||[]).filter(t=>t[0]===o).map(t=>`<span class="tag ${t[2]||""}">${esc(t[1])}</span>`).join("");
- return`<button class="opt ${cls}" ${opt.act?`data-act="${opt.act}" data-v="${o}"`:"disabled"}>${esc(optText(q.id,o))}${tags}</button>`}).join("")}</div>`;
+ return`<button class="opt ${cls}" ${opt.act?`data-act="${opt.act}" data-v="${o}"`:"disabled"}><b class="L" aria-hidden="true">${LET[i]}</b><span>${esc(optText(q.id,o))}</span>${tags}</button>`}).join("")}</div>`;
 const ladder=h=>{let r="";for(let i=0;i<8;i++){const c=i===h.pp&&i<=h.cp?"x":i===h.pp?"p":i<=h.cp?"c":"";
  r+=`<div class="row ${c}">${i===h.pp?(c==="x"?"נתפס!":fmt(nameOfTaken(h))):i===h.cp?esc(chName()):""}</div>`}
- return`<div class="ladder">${r}<div class="row home">${h.pp>=8?"בבית! "+fmt(nameOfTaken(h)):"הבית"}</div></div>`};
+ return`<div class="pn ladder">${r}<div class="row home">${h.pp>=8?"בבית! "+fmt(nameOfTaken(h)):"הבית"}</div></div>`};
 const nameOfTaken=h=>((S().players||[]).find(p=>p.id===h.pid)||{}).taken;
-const clockEl=(id="L")=>`<div class="clock" data-clock="${id}">–</div>`;
-const scores=()=>`<div class="list">${S().players.map(p=>`<div class="${p.on?"":"off"}"><span>${esc(p.name)}${p.id===myId()?" (את/ה)":""}</span><b>${p.st==="chaser"?"צ׳ייסר":p.st==="home"?"בבית · "+fmt(p.taken):p.st==="caught"?"נתפס":fmt(p.cash)}</b></div>`).join("")}</div>`;
+const clockEl=(id="L",cls="")=>`<div class="clock ${cls}" data-clock="${id}">–</div>`;
+const scores=()=>`<div class="list">${S().players.map(p=>`<div class="${p.on?"":"off"} ${p.st==="chaser"?"is-ch":p.st==="home"?"is-home":p.st==="caught"?"is-out":""}"><span>${esc(p.name)}${p.id===myId()?" (את/ה)":""}</span><b>${p.st==="chaser"?"צ׳ייסר":p.st==="home"?"בבית · "+fmt(p.taken):p.st==="caught"?"נתפס":fmt(p.cash)}</b></div>`).join("")}</div>`;
+const hero=`<div class="hero" aria-hidden="true"><i></i><i></i><i></i></div>`;
+const hud=(clock,inner)=>`<div class="hud">${clock}<div class="pn">${inner}</div></div>`;
+const OFFER_L=["הצעה גבוהה","הסכום שנצבר","הצעה נמוכה"];
 
 const SCREENS={
- home:()=>`<section class="card center"><h1>מרדף! עם חברים</h1><p class="lead">מסך אחד פותח משחק ומציג קוד. כל השאר נכנסים מהטלפון עם הקוד.</p>
+ home:()=>`<section class="scr center">${hero}<h1>מרדף! עם חברים</h1><p class="lead">מסך אחד פותח משחק ומציג קוד. כל השאר נכנסים מהטלפון עם הקוד.</p>
   <button class="btn" data-act="host" ${NET&&!UI.busy?"":"disabled"}>${UI.busy?"פותח משחק…":"פתיחת משחק חדש"}</button><button class="btn alt" data-act="toJoin" ${NET?"":"disabled"}>הצטרפות עם קוד</button><div class="err">${esc(UI.err)}</div></section>`,
- join:()=>`<section class="card"><h2>הצטרפות למשחק</h2><label>קוד המשחק<input id="code" maxlength="4" autocomplete="off" inputmode="text" value="${esc(UI.code||"")}"></label>
+ join:()=>`<section class="scr"><div class="pn ttl"><h2>הצטרפות למשחק</h2></div><label>קוד המשחק<input id="code" maxlength="4" autocomplete="off" inputmode="text" value="${esc(UI.code||"")}"></label>
   <label>השם שלך<input id="name" maxlength="14" value="${esc(UI.name||"")}"></label><div class="err">${esc(UI.err)}</div>
   <button class="btn" data-act="join">נכנסים</button><button class="btn alt" data-act="home">חזרה</button></section>`,
- connecting:()=>`<section class="card center"><h2>מחפש את המשחק ${esc(UI.code)}…</h2><p class="lead">ודאו שהמנחה פתח את המשחק ושהקוד נכון.</p><div class="err">${esc(UI.err)}</div><button class="btn alt" data-act="leave">ביטול</button></section>`,
- hostGone:()=>`<section class="card center"><h2>המנחה התנתק</h2><p class="lead">המשחק נעצר. אם המנחה יחזור באותו קוד, תחזרו אוטומטית.</p><button class="btn alt" data-act="leave">יציאה</button></section>`,
- notIn:()=>`<section class="card center"><h2>המשחק כבר התחיל</h2><p class="lead">אפשר להצטרף רק בלובי. אם התנתקת – היכנס/י שוב עם אותו שם בדיוק.</p><button class="btn alt" data-act="leave">יציאה</button></section>`,
+ connecting:()=>`<section class="scr center"><div class="pn ttl"><div class="k">משחק ${esc(UI.code)}</div><h2>מחפש את המשחק ${esc(UI.code)}…</h2></div><p class="lead">ודאו שהמנחה פתח את המשחק ושהקוד נכון.</p><div class="err">${esc(UI.err)}</div><button class="btn alt" data-act="leave">ביטול</button></section>`,
+ hostGone:()=>`<section class="scr center"><div class="pn ttl"><h2>המנחה התנתק</h2></div><p class="lead">המשחק נעצר. אם המנחה יחזור באותו קוד, תחזרו אוטומטית.</p><button class="btn alt" data-act="leave">יציאה</button></section>`,
+ notIn:()=>`<section class="scr center"><div class="pn ttl"><h2>המשחק כבר התחיל</h2></div><p class="lead">אפשר להצטרף רק בלובי. אם התנתקת – היכנס/י שוב עם אותו שם בדיוק.</p><button class="btn alt" data-act="leave">יציאה</button></section>`,
 
  /* ----- מסכי מנחה ----- */
- "H.lobby":s=>`<section class="card center"><div class="k">קוד המשחק</div><div class="code">${esc(s.code)}</div><p class="lead">פותחים את אותו קישור בטלפון, בוחרים ״הצטרפות״ ומקלידים את הקוד.</p>
-  <h2>שחקנים (${s.players.length}/${CFG.maxPlayers})</h2><div class="list">${s.players.map(p=>`<div><span>${esc(p.name)}${s.ch.id===p.id?" · צ׳ייסר":""}</span><button class="ch" data-act="kick" data-v="${esc(p.id)}">הוצאה</button></div>`).join("")||`<div class="mut">עדיין אין שחקנים…</div>`}</div>
-  <h2>מי הצ׳ייסר?</h2><div class="chs">${CH.map((c,i)=>`<button class="ch ${s.ch.type==="ai"&&s.ch.lv===i?"on":""}" data-act="chAi" data-v="${i}">${c.n} · מחשב ${c.d}</button>`).join("")}
+ "H.lobby":s=>`<section class="scr wide duo"><div class="col"><div class="pn codepl"><div class="k">קוד המשחק</div><div class="code">${esc(s.code)}</div><p class="lead">פותחים את אותו קישור בטלפון, בוחרים ״הצטרפות״ ומקלידים את הקוד.</p></div>
+  <h2 class="k">מי הצ׳ייסר?</h2><div class="chs">${CH.map((c,i)=>`<button class="ch ${s.ch.type==="ai"&&s.ch.lv===i?"on":""}" data-act="chAi" data-v="${i}">${c.n} · מחשב ${c.d}</button>`).join("")}
   ${s.players.map(p=>`<button class="ch ${s.ch.id===p.id?"on":""}" data-act="chHum" data-v="${esc(p.id)}">${esc(p.name)} (שחקן)</button>`).join("")}</div>
-  <button class="btn" data-act="next" ${s.players.filter(p=>p.id!==s.ch.id).length?"":"disabled"}>מתחילים</button></section>`,
- "H.cash":s=>`<section class="card wide"><div class="hud">${clockEl()}<h2>שלב הצבירה – כולם עונים בטלפון</h2></div>
-  <div class="list">${[...s.players].filter(p=>p.st!=="chaser").sort((a,b)=>b.cash-a.cash).map(p=>`<div><span>${esc(p.name)}</span><b>${fmt(p.cash)}</b></div>`).join("")}</div></section>`,
- "H.cashEnd":s=>`<section class="card center"><h1>הזמן נגמר</h1>${scores()}<button class="btn" data-act="next">למרדף הראשון</button></section>`,
- "H.offer":s=>`<section class="card"><div class="hud">${clockEl("L2")}<h2>${esc(nameOf(s.of.pid))} בוחר/ת נקודת פתיחה</h2></div>
-  ${s.of.o.map((x,i)=>`<div class="offer"><span>${["הצעה גבוהה","הסכום שנצבר","הצעה נמוכה"][i]} · ${8-x[0]} צעדים הביתה</span><b>${fmt(x[1])}</b></div>`).join("")}</section>`,
- "H.h2h":s=>{const h=s.h,st=h.st;return`<section class="card wide split">${ladder(h)}<div><div class="hud">${st==="ask"?clockEl("L2"):""}<b>${esc(nameOf(h.pid))} נגד ${esc(chName())}</b></div>
+  <button class="btn" data-act="next" ${s.players.filter(p=>p.id!==s.ch.id).length?"":"disabled"}>מתחילים</button></div>
+  <div class="col"><h2 class="k">שחקנים (${s.players.length}/${CFG.maxPlayers})</h2><div class="list">${s.players.map(p=>`<div class="${s.ch.id===p.id?"is-ch":""}"><span>${esc(p.name)}${s.ch.id===p.id?" · צ׳ייסר":""}</span><button class="ch" data-act="kick" data-v="${esc(p.id)}">הוצאה</button></div>`).join("")||`<div class="mut">עדיין אין שחקנים…</div>`}</div></div></section>`,
+ "H.cash":s=>`<section class="scr wide duo"><div class="col center"><div class="pn ttl"><h2>שלב הצבירה – כולם עונים בטלפון</h2></div><div style="display:grid;place-items:center">${clockEl("L","xl")}</div></div>
+  <div class="col"><h2 class="k">לוח תוצאות</h2><div class="list">${[...s.players].filter(p=>p.st!=="chaser").sort((a,b)=>b.cash-a.cash).map(p=>`<div><span>${esc(p.name)}</span><b>${fmt(p.cash)}</b></div>`).join("")}</div></div></section>`,
+ "H.cashEnd":s=>`<section class="scr wide duo"><div class="col center"><div class="pn ttl"><h1>הזמן נגמר</h1></div><button class="btn" data-act="next">למרדף הראשון</button></div><div class="col"><h2 class="k">לוח תוצאות</h2>${scores()}</div></section>`,
+ "H.offer":s=>`<section class="scr">${hud(clockEl("L2"),`<h2>${esc(nameOf(s.of.pid))} בוחר/ת נקודת פתיחה</h2>`)}
+  ${s.of.o.map((x,i)=>`<div class="offer o${i}"><span><em>${OFFER_L[i]}</em>${8-x[0]} צעדים הביתה</span><b>${fmt(x[1])}</b></div>`).join("")}</section>`,
+ "H.h2h":s=>{const h=s.h,st=h.st;return`<section class="scr wide split"><div class="col">${hud(st==="ask"?clockEl("L2"):"",`<h2>${esc(nameOf(h.pid))} נגד ${esc(chName())}</h2>`)}
   ${qBlock(h.q,{reveal:st==="reveal",tags:st==="ask"?[]:[[h.r.p,nameOf(h.pid)],[h.r.c,chName(),"c"]]})}
-  <div class="msg">${st==="ask"?`${h.pa?"✔ השחקן נעל":"השחקן חושב…"} · ${h.ca?"✔ הצ׳ייסר נעל":"הצ׳ייסר חושב…"}`:st==="lock"?"והתשובה הנכונה…":(h.r.pok?"השחקן צדק":"השחקן טעה")+" · "+(h.r.cok?"הצ׳ייסר צדק":"הצ׳ייסר טעה")}</div></div></section>`},
- "H.h2hEnd":s=>`<section class="card center"><div class="k">${s.he.won?"הגיע/ה הביתה":"נתפס/ה"}</div><h1>${esc(nameOf(s.he.pid))} ${s.he.won?"מוסיף/ה "+fmt(s.he.amt):"נתפס/ה"}</h1><p class="lead">קופת הגמר: ${fmt(s.pot)}</p></section>`,
- "H.fIntro":s=>`<section class="card center"><div class="k">מרדף הגמר</div><h1>${fmt(s.pot)}</h1><p class="lead">בגמר: ${s.players.filter(p=>p.st==="home").map(p=>esc(p.name)).join(", ")}. 2 דקות, כל תשובה נכונה צעד. מי שלוחץ ראשון עונה.</p><button class="btn" data-act="next">הפעלת השעון</button></section>`,
- "H.ft":s=>{const f=s.f;return`<section class="card"><div class="hud">${clockEl()}<div class="big">${f.steps} צעדים</div></div>${qBlock(f.q,{reveal:f.st==="fb",bad:f.last&&f.last.v,tags:f.last?[[f.last.v,nameOf(f.last.pid)]]:[]})}</section>`},
- "H.cIntro":s=>`<section class="card center"><div class="k">תורו של ${esc(chName())}</div><h1>${s.target} צעדים</h1><p class="lead">לצ׳ייסר יש 2 דקות. כשהוא טועה – השעון עוצר והקבוצה יכולה להחזיר אותו צעד.</p><button class="btn" data-act="next">${esc(chName())}, צא לדרך</button></section>`,
- "H.fc":s=>{const c=s.c;return`<section class="card"><div class="hud">${clockEl()}<div class="big" dir="ltr">${c.cs} / ${c.tgt}</div></div><div class="track">${Array.from({length:c.tgt},(_,i)=>`<i class="${i<c.cs?"r":""}"></i>`).join("")}</div>
+  <div class="msg">${st==="ask"?`${h.pa?"✔ השחקן נעל":"השחקן חושב…"} · ${h.ca?"✔ הצ׳ייסר נעל":"הצ׳ייסר חושב…"}`:st==="lock"?"והתשובה הנכונה…":(h.r.pok?"השחקן צדק":"השחקן טעה")+" · "+(h.r.cok?"הצ׳ייסר צדק":"הצ׳ייסר טעה")}</div></div>${ladder(h)}</section>`},
+ "H.h2hEnd":s=>`<section class="scr center">${hero}<div class="pn ttl"><div class="k">${s.he.won?"הגיע/ה הביתה":"נתפס/ה"}</div><h1>${esc(nameOf(s.he.pid))} ${s.he.won?"מוסיף/ה "+fmt(s.he.amt):"נתפס/ה"}</h1></div><div class="pn ttl"><div class="k money">קופת הגמר</div><div class="big">${fmt(s.pot)}</div></div></section>`,
+ "H.fIntro":s=>`<section class="scr center">${hero}<div class="pn ttl"><div class="k">מרדף הגמר</div><h1 class="money">${fmt(s.pot)}</h1></div><p class="lead">בגמר: ${s.players.filter(p=>p.st==="home").map(p=>esc(p.name)).join(", ")}. 2 דקות, כל תשובה נכונה צעד. מי שלוחץ ראשון עונה.</p><button class="btn" data-act="next">הפעלת השעון</button></section>`,
+ "H.ft":s=>{const f=s.f;return`<section class="scr wide">${hud(clockEl(),`<div class="k">צעדים</div><div class="big">${f.steps} צעדים</div>`)}${qBlock(f.q,{reveal:f.st==="fb",bad:f.last&&f.last.v,tags:f.last?[[f.last.v,nameOf(f.last.pid)]]:[]})}</section>`},
+ "H.cIntro":s=>`<section class="scr center">${hero}<div class="pn ttl"><h2>תורו של ${esc(chName())}</h2></div><div class="pn ttl"><h1>${s.target} צעדים</h1></div><p class="lead">לצ׳ייסר יש 2 דקות. כשהוא טועה – השעון עוצר והקבוצה יכולה להחזיר אותו צעד.</p><button class="btn" data-act="next">${esc(chName())}, צא לדרך</button></section>`,
+ "H.fc":s=>{const c=s.c;return`<section class="scr wide">${hud(clockEl(),`<div class="k">צעדים</div><div class="big" dir="ltr">${c.cs} / ${c.tgt}</div>`)}<div class="pn track">${Array.from({length:c.tgt},(_,i)=>`<i class="${i<c.cs?"r":""}"></i>`).join("")}</div>
   ${qBlock(c.q,{reveal:c.st!=="ask"&&c.st!=="push",bad:c.push?c.push.v:c.last&&c.last.v,tags:c.last?[[c.last.v,chName(),"c"]]:[]})}
-  <div class="msg">${c.st==="ask"?"הצ׳ייסר עונה…":c.st==="push"?`הוא טעה! הקבוצה – ${clockEl("L2").replace('class="clock"','class=""')} שניות להחזיר אותו`:c.st==="pfb"?(c.push.ok?"החזרתם אותו צעד!":"לא הפעם"):c.st==="caught"?"נתפסתם!":c.last&&c.last.ok?"נכון…":""}</div></section>`},
- "H.end":s=>`<section class="card center"><div class="k">${s.res.won?"הקבוצה ניצחה!":"הצ׳ייסר ניצח"}</div><h1>${s.res.won?fmt(s.res.pot):esc(chName())+" לוקח הכול"}</h1>${s.res.won?`<p class="lead">כל שורד לוקח ${fmt(s.res.share)}</p>`:""}${scores()}<button class="btn" data-act="next">משחק חדש באותו קוד</button></section>`,
+  <div class="msg">${c.st==="ask"?"הצ׳ייסר עונה…":c.st==="push"?`הוא טעה! הקבוצה – ${clockEl("L2").replace('class="clock "','class="clk"')} שניות להחזיר אותו`:c.st==="pfb"?(c.push.ok?"החזרתם אותו צעד!":"לא הפעם"):c.st==="caught"?"נתפסתם!":c.last&&c.last.ok?"נכון…":""}</div></section>`},
+ "H.end":s=>`<section class="scr wide duo"><div class="col center"><div class="pn ttl"><div class="k">${s.res.won?"הקבוצה ניצחה!":"הצ׳ייסר ניצח"}</div><h1>${s.res.won?fmt(s.res.pot):esc(chName())+" לוקח הכול"}</h1></div>${s.res.won?`<div class="pn ttl"><div class="k money">כל שורד לוקח</div><div class="big">${fmt(s.res.share)}</div></div>`:""}<button class="btn" data-act="next">משחק חדש באותו קוד</button></div><div class="col"><h2 class="k">לוח תוצאות</h2>${scores()}</div></section>`,
 
  /* ----- מסכי שחקן ----- */
- "P.lobby":s=>`<section class="card center"><div class="k">משחק ${esc(s.code)}</div><h1>נכנסת, ${esc(meP().name)}!</h1><p class="lead">${s.ch.id===myId()?"בחרו בך להיות הצ׳ייסר 😈":"מחכים שהמנחה יתחיל…"}</p>${scores()}</section>`,
- "P.cash":s=>{if(meP().st==="chaser")return`<section class="card center"><h2>השחקנים צוברים כסף</h2>${clockEl()}${scores()}</section>`;
-  const q=CLIENT.cashQ();if(!q)return`<section class="card center"><h2>שלב הצבירה</h2></section>`;const fb=CLIENT.cb.fb;
-  return`<section class="card"><div class="hud">${clockEl()}<div class="big">${fmt(q.cash)}</div></div>${left()>0?qBlock(q,{act:fb?"":"cash",reveal:!!fb,bad:fb&&!fb.ok?+CLIENT.cb.a.slice(-1):undefined}):`<h2>הזמן נגמר!</h2>`}</section>`},
- "P.cashEnd":s=>`<section class="card center"><h1>${meP().st==="chaser"?"מוכן/ה לצוד?":"צברת "+fmt(meP().cash)}</h1>${scores()}</section>`,
- "P.offer":s=>{if(s.of.pid!==myId())return`<section class="card center"><h2>${esc(nameOf(s.of.pid))} בוחר/ת הצעה</h2></section>`;const k="offer:"+s.turnN,sent=CLIENT.sent[k];
-  return`<section class="card"><div class="hud">${clockEl("L2")}<h2>מאיפה יוצאים?</h2></div>${s.of.o.map((x,i)=>`<button class="offer" data-act="${sent==null?"offer":""}" data-v="${i}" ${sent!=null?"disabled":""}><span>${["הצעה גבוהה","הסכום שצברת","הצעה נמוכה"][i]} · ${8-x[0]} צעדים</span><b>${fmt(x[1])}</b></button>`).join("")}</section>`},
+ "P.lobby":s=>`<section class="scr center"><div class="pn ttl"><h1>נכנסת, ${esc(meP().name)}!</h1></div><p class="k">משחק ${esc(s.code)} · ${s.ch.id===myId()?"בחרו בך להיות הצ׳ייסר 😈":"מחכים שהמנחה יתחיל…"}</p>${scores()}</section>`,
+ "P.cash":s=>{if(meP().st==="chaser")return`<section class="scr center"><div class="pn ttl"><h2>השחקנים צוברים כסף</h2></div><div style="display:grid;place-items:center">${clockEl()}</div>${scores()}</section>`;
+  const q=CLIENT.cashQ();if(!q)return`<section class="scr center"><div class="pn ttl"><h2>שלב הצבירה</h2></div></section>`;const fb=CLIENT.cb.fb;
+  return`<section class="scr">${hud(clockEl(),`<div class="k money">הקופה שלך</div><div class="big">${fmt(q.cash)}</div>`)}${left()>0?qBlock(q,{act:fb?"":"cash",reveal:!!fb,bad:fb&&!fb.ok?+CLIENT.cb.a.slice(-1):undefined}):`<div class="pn ttl"><h2>הזמן נגמר!</h2></div>`}</section>`},
+ "P.cashEnd":s=>`<section class="scr center"><div class="pn ttl"><h1>${meP().st==="chaser"?"מוכן/ה לצוד?":"צברת "+fmt(meP().cash)}</h1></div>${scores()}</section>`,
+ "P.offer":s=>{if(s.of.pid!==myId())return`<section class="scr center">${hero}<div class="pn ttl"><h2>${esc(nameOf(s.of.pid))} בוחר/ת הצעה</h2></div></section>`;const k="offer:"+s.turnN,sent=CLIENT.sent[k];
+  return`<section class="scr">${hud(clockEl("L2"),`<h2>מאיפה יוצאים?</h2>`)}${s.of.o.map((x,i)=>`<button class="offer o${i}" data-act="${sent==null?"offer":""}" data-v="${i}" ${sent!=null?"disabled":""}><span><em>${["הצעה גבוהה","הסכום שצברת","הצעה נמוכה"][i]}</em>${8-x[0]} צעדים</span><b>${fmt(x[1])}</b></button>`).join("")}</section>`},
  "P.h2h":s=>{const h=s.h,role=h.pid===myId()?"p":s.ch.id===myId()?"c":null,k="h:"+h.qn,sent=CLIENT.sent[k];
   const canAct=role&&h.st==="ask"&&sent==null;
-  return`<section class="card">${role?"":ladder(h)}<div class="hud">${h.st==="ask"?clockEl("L2"):""}<b>${role==="p"?"את/ה בורח/ת":role==="c"?"את/ה הצ׳ייסר":"צופים"} · ${h.pp>=8?"":8-h.pp+" הביתה"}</b></div>
+  return`<section class="scr">${role?"":ladder(h)}${hud(h.st==="ask"?clockEl("L2"):"",`<div class="k">${role==="p"?"את/ה בורח/ת":role==="c"?"את/ה הצ׳ייסר":"צופים"}</div><div class="big">${h.pp>=8?"בבית":8-h.pp+" הביתה"}</div>`)}
   ${qBlock(h.q,{act:canAct?"h":"",pick:sent,reveal:h.st==="reveal",tags:h.st==="ask"?[]:[[h.r.p,nameOf(h.pid)],[h.r.c,chName(),"c"]]})}
   <div class="msg">${sent!=null&&h.st==="ask"?"ננעל ✔":""}${h.st==="reveal"?(h.end==="home"?"הביתה!":h.end==="caught"?"נתפס!":""):""}</div></section>`},
- "P.h2hEnd":s=>`<section class="card center"><h1>${s.he.pid===myId()?(s.he.won?"הגעת הביתה!":"נתפסת"):esc(nameOf(s.he.pid))+(s.he.won?" בבית":" נתפס/ה")}</h1><p class="lead">קופת הגמר: ${fmt(s.pot)}</p></section>`,
- "P.fIntro":s=>`<section class="card center"><h1>${meP().st==="home"?"את/ה בגמר!":"מרדף הגמר"}</h1><p class="lead">${meP().st==="home"?"תהיו מהירים – מי שלוחץ ראשון עונה בשם כולם.":"צופים ומעודדים."}</p></section>`,
+ "P.h2hEnd":s=>`<section class="scr center">${hero}<div class="pn ttl"><h1>${s.he.pid===myId()?(s.he.won?"הגעת הביתה!":"נתפסת"):esc(nameOf(s.he.pid))+(s.he.won?" בבית":" נתפס/ה")}</h1></div><div class="pn ttl"><div class="k money">קופת הגמר</div><div class="big">${fmt(s.pot)}</div></div></section>`,
+ "P.fIntro":s=>`<section class="scr center">${hero}<div class="pn ttl"><h1>${meP().st==="home"?"את/ה בגמר!":"מרדף הגמר"}</h1></div><p class="lead">${meP().st==="home"?"תהיו מהירים – מי שלוחץ ראשון עונה בשם כולם.":"צופים ומעודדים."}</p></section>`,
  "P.ft":s=>{const f=s.f,me=meP().st==="home",k="f:"+f.qn;
-  return`<section class="card"><div class="hud">${clockEl()}<div class="big">${f.steps} צעדים</div></div>${qBlock(f.q,{act:me&&f.st==="ask"&&CLIENT.sent[k]==null?"f":"",reveal:f.st==="fb",bad:f.last&&f.last.v,tags:f.last?[[f.last.v,nameOf(f.last.pid)]]:[]})}</section>`},
- "P.cIntro":s=>`<section class="card center"><h1>${s.target} צעדים</h1><p class="lead">${s.ch.id===myId()?"תורך לרדוף. לחיצה מתחילה את השעון.":"עכשיו הצ׳ייסר רודף אחריכם."}</p>${s.ch.id===myId()?`<button class="btn" data-act="go">יוצא/ת לדרך</button>`:""}</section>`,
+  return`<section class="scr">${hud(clockEl(),`<div class="k">צעדים</div><div class="big">${f.steps} צעדים</div>`)}${qBlock(f.q,{act:me&&f.st==="ask"&&CLIENT.sent[k]==null?"f":"",reveal:f.st==="fb",bad:f.last&&f.last.v,tags:f.last?[[f.last.v,nameOf(f.last.pid)]]:[]})}</section>`},
+ "P.cIntro":s=>`<section class="scr center">${hero}<div class="pn ttl"><h1>${s.target} צעדים</h1></div><p class="lead">${s.ch.id===myId()?"תורך לרדוף. לחיצה מתחילה את השעון.":"עכשיו הצ׳ייסר רודף אחריכם."}</p>${s.ch.id===myId()?`<button class="btn" data-act="go">יוצא/ת לדרך</button>`:""}</section>`,
  "P.fc":s=>{const c=s.c,isC=s.ch.id===myId(),me=meP().st==="home";
   const act=isC&&c.st==="ask"&&CLIENT.sent["c:"+c.qn]==null?"c":me&&c.st==="push"&&CLIENT.sent["p:"+c.qn]==null?"p":"";
-  return`<section class="card"><div class="hud">${clockEl(c.st==="push"?"L2":"L")}<div class="big" dir="ltr">${c.cs} / ${c.tgt}</div></div>
-  ${c.st==="ask"&&!isC?`<h2>הצ׳ייסר עונה…</h2>`:qBlock(c.q,{act,reveal:c.st==="fb"||c.st==="pfb"||c.st==="caught",bad:c.push?c.push.v:c.last&&c.last.v,tags:c.last?[[c.last.v,chName(),"c"]]:[]})}
+  return`<section class="scr">${hud(clockEl(c.st==="push"?"L2":"L"),`<div class="k">צעדים</div><div class="big" dir="ltr">${c.cs} / ${c.tgt}</div>`)}
+  ${c.st==="ask"&&!isC?`<div class="pn ttl"><h2>הצ׳ייסר עונה…</h2></div>`:qBlock(c.q,{act,reveal:c.st==="fb"||c.st==="pfb"||c.st==="caught",bad:c.push?c.push.v:c.last&&c.last.v,tags:c.last?[[c.last.v,chName(),"c"]]:[]})}
   <div class="msg">${c.st==="push"?(me?"הוא טעה! מהר – מה התשובה?":"הקבוצה מנסה להחזיר אותו"):c.st==="pfb"?(c.push.ok?"החזרתם אותו!":"לא הפעם"):""}</div></section>`},
- "P.end":s=>`<section class="card center"><h1>${s.res.won?"ניצחתם!":"הצ׳ייסר ניצח"}</h1>${s.res.won&&meP().st==="home"?`<p class="lead">הזכייה שלך: ${fmt(s.res.share)}</p>`:""}${scores()}<p class="mut">המנחה יכול לפתוח משחק חדש באותו קוד.</p></section>`
+ "P.end":s=>`<section class="scr center"><div class="pn ttl"><h1>${s.res.won?"ניצחתם!":"הצ׳ייסר ניצח"}</h1>${s.res.won&&meP().st==="home"?`<p class="k money" style="margin:10px 0 0">הזכייה שלך: ${fmt(s.res.share)}</p>`:""}</div>${scores()}<p class="mut">המנחה יכול לפתוח משחק חדש באותו קוד.</p></section>`
 };
+/* גוון המסך ושם השלב בכותרת – תצוגה בלבד */
+const PH={home:"פתיחת משחק",join:"הצטרפות",connecting:"מתחבר",hostGone:"החיבור נותק",notIn:"המשחק התחיל",lobby:"לובי",cash:"שלב הצבירה",cashEnd:"סוף הצבירה",offer:"בחירת הצעה",h2h:"מרדף ראש בראש",h2hEnd:"תוצאת המרדף",fIntro:"מרדף הגמר",ft:"גמר • הקבוצה",cIntro:"גמר • הצ׳ייסר",fc:"גמר • הצ׳ייסר",end:"תוצאות המשחק"};
+function toneOf(k,s){const ph=k.split(".").pop(),me=CLIENT&&s&&s.players?meP():null,isCh=!!(me&&me.st==="chaser");
+ if(ph==="fc"||ph==="cIntro"||ph==="hostGone")return"co";
+ if(ph==="h2hEnd")return s.he.won?"au":"co";
+ if(ph==="end")return s.res.won?"au":"co";
+ if(ph==="offer"||ph==="fIntro")return"au";
+ if(isCh&&(ph==="cash"||ph==="cashEnd"||ph==="h2h"))return"co";
+ return"cy"}
 
 function screenKey(){
  if(HOST)return"H."+HOST.s.ph;
  if(CLIENT){if(!CLIENT.s)return CLIENT.seenHost?"hostGone":"connecting";if(!CLIENT.host)return"hostGone";if(!meP())return CLIENT.s.ph==="lobby"?"connecting":"notIn";return"P."+CLIENT.s.ph}
  return UI.scr}
-function render(){const k=screenKey(),s=S();let html;try{html=SCREENS[k](s)}catch(e){html=`<section class="card"><h2>טוען…</h2></section>`;console.error(e)}
+function render(){const k=screenKey(),s=S();try{document.body.dataset.tone=toneOf(k,s);$("#ph").textContent=PH[k.split(".").pop()]||""}catch(e){}let html;try{html=SCREENS[k](s)}catch(e){html=`<section class="card"><h2>טוען…</h2></section>`;console.error(e)}
  if(html!==lastHTML){const ae=document.activeElement,id=ae&&ae.id,val=ae&&ae.value;app.innerHTML=html;lastHTML=html;if(id&&$("#"+id)){$("#"+id).focus()}}
  tickClocks()}
 function tickClocks(){for(const el of document.querySelectorAll("[data-clock]")){const v=el.dataset.clock==="L2"?left2():left();el.textContent=v==null?"–":v>=60000?mmss(v):Math.ceil(v/1000)}}
