@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מרדף! מרובה משתתפים</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: אב־טיפוס עובד של אולפן טריוויה – מסכים זמניים עד שהעיצוב הסופי יגיע
+   IDEA: לוח המרדף המואר – מסך מנחה גדול, טלפונים כשלטים
+   PICTURE: הסולם בשלב המרדף, הקוד הענק בלובי
+   COLOUR and TYPE: כחול אולפן, כחול חשמלי לשחקנים, אדום לצ׳ייסר; Secular One + Assistant
+   LAYOUT: עמודה אחת; במסך המנחה סולם לצד השאלה */
+:root{color-scheme:dark;--bg:#0b1442;--ink:#fff;--mut:#b9c3f2;--blue:#2f7bff;--blue2:#5aa0ff;--red:#e8283a;--red2:#ff5a66;--dim:#1c2a7e;--line:rgba(255,255,255,.16);--ok:#17a65e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 "Assistant",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(1100px 560px at 50% -10%,#2a3fb0,transparent 60%),linear-gradient(180deg,#121d5c,var(--bg));background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(4vw,14px);max-width:1100px;margin:auto}
+.logo{font:400 28px/1 "Secular One"}
+.badge{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+main{max-width:1100px;margin:auto;padding:0 max(4vw,12px) 32px}
+.card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3.4vw,32px);max-width:760px;margin:2vh auto 0}
+.wide{max-width:1100px}
+.center{text-align:center}
+h1,h2{font-family:"Secular One";font-weight:400;line-height:1.08;margin:.1em 0 .4em;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,48px)}h2{font-size:clamp(22px,4vw,30px)}
+.lead,.mut{color:var(--mut)}.lead{margin:0 0 16px}
+.k{color:var(--blue2);font-weight:800;font-size:15px}
+.btn{display:block;width:100%;margin-top:14px;min-height:58px;border:0;border-radius:999px;background:#fff;color:var(--bg);font:400 22px "Secular One"}
+.btn.alt{background:var(--dim);color:#fff;border:2px solid var(--line)}
+.btn:disabled{opacity:.45}
+input{height:52px;border-radius:12px;border:2px solid var(--line);background:#0e1850;color:#fff;font:700 18px "Assistant";padding:0 14px;width:100%;margin-top:8px}
+#code{letter-spacing:6px;text-transform:uppercase;text-align:center;font-size:26px}
+.err{color:var(--red2);font-weight:700;min-height:1.5em;margin-top:8px}
+.code{font:400 clamp(56px,14vw,120px)/1 "Secular One";letter-spacing:10px;text-align:center;margin:10px 0}
+.list{display:grid;gap:8px;margin:14px 0}
+.list>div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.07)}
+.list b{white-space:nowrap}
+.off{opacity:.45}
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ch{border:2px solid var(--line);background:var(--dim);border-radius:14px;padding:10px;min-height:56px;font-weight:700}
+.ch.on{background:var(--red);border-color:#fff}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.clock{width:78px;height:78px;flex:none;border-radius:50%;display:grid;place-items:center;font:400 26px "Secular One";background:radial-gradient(circle at 40% 35%,#3a5cff,#14206a);border:3px solid #fff;font-variant-numeric:tabular-nums}
+.big{font:400 clamp(26px,6vw,40px) "Secular One";white-space:nowrap}
+.q{font:700 clamp(20px,3.6vw,28px)/1.3 "Assistant";margin-bottom:14px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{position:relative;display:block;width:100%;min-height:58px;border-radius:16px;background:#1e2c86;border:2px solid var(--line);font:700 19px "Assistant";text-align:right;padding:12px 18px}
+.opt:disabled{cursor:default}
+.opt.pick{border-color:#fff}.opt.ok{background:var(--ok)}.opt.bad{background:var(--red)}
+.tag{position:absolute;left:10px;top:50%;transform:translateY(-50%);font:700 13px "Assistant";background:#0b1442;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.tag.c{border-color:var(--red2)}
+.msg{min-height:1.6em;margin-top:12px;font-weight:800;font-size:19px;text-align:center}
+.split{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.ladder{display:grid;gap:6px;padding:14px;border-radius:20px;background:#08103a;border:1px solid var(--line)}
+.row{height:38px;border-radius:999px;background:var(--dim);display:flex;align-items:center;justify-content:center;font:400 17px "Secular One";white-space:nowrap}
+.row.c{background:var(--red)}.row.p{background:var(--blue2)}.row.x{background:repeating-linear-gradient(45deg,var(--red) 0 10px,#7a0f18 10px 20px)}.row.home{background:#e9eeff;color:var(--bg)}
+.track{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.track i{width:22px;height:22px;border-radius:50%;background:var(--blue)}.track i.r{background:var(--red)}
+.offer{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border-radius:999px;border:2px solid var(--line);background:var(--dim);padding:14px 24px;margin-top:10px;min-height:70px}
+.offer b{font:400 28px "Secular One";white-space:nowrap}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue2)}
+@media(max-width:700px){.split{grid-template-columns:minmax(0,1fr)}.row{height:26px;font-size:14px}.ladder{gap:4px;padding:10px}.clock{width:64px;height:64px;font-size:22px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo">מרדף!</div><span class="badge" id="net">מתחבר לרשת…</span></header>
+<main id="app"></main>
+<script>
+{
+/* ============ 1. מאגר שאלות: [שאלה, תשובה נכונה, שגויה, שגויה] ============ */
+const Q=[
+["מהי בירת אוסטרליה?","קנברה","סידני","מלבורן"],
+["כמה רגליים יש לעכביש?","8","6","10"],
+["מי כתב את ״התקווה״?","נפתלי הרץ אימבר","חיים נחמן ביאליק","שאול טשרניחובסקי"],
+["באיזו שנה הוכרזה מדינת ישראל?","1948","1947","1949"],
+["איזה יסוד כימי מסומן באות O?","חמצן","זהב","כסף"],
+["איזה כוכב לכת הוא הקרוב ביותר לשמש?","כוכב חמה","נוגה","מאדים"],
+["כמה שחקנים יש לכל קבוצת כדורגל על המגרש?","11","10","12"],
+["מה הנקודה הנמוכה ביותר ביבשה בעולם?","ים המלח","הכנרת","הים הכספי"],
+["מי צייר את המונה ליזה?","לאונרדו דה וינצ׳י","מיכלאנג׳לו","רפאל"],
+["מהו האוקיינוס הגדול בעולם?","השקט","האטלנטי","ההודי"],
+["כמה דקות יש בשעה וחצי?","90","80","100"],
+["מי היה ראש הממשלה הראשון של ישראל?","דוד בן־גוריון","משה שרת","לוי אשכול"],
+["מהי השפה הרשמית של ברזיל?","פורטוגזית","ספרדית","איטלקית"],
+["באיזו עיר נמצא מגדל אייפל?","פריז","ליון","בריסל"],
+["מהו בעל החיים היבשתי המהיר בעולם?","ברדלס","אריה","צבי"],
+["מה צבע הדם של התמנון?","כחול","ירוק","צהוב"],
+["כמה צלעות יש למשושה?","6","5","8"],
+["מהי בירת יפן?","טוקיו","קיוטו","אוסקה"],
+["למי מיוחסת, לפי האגדה, ההבנה של כוח הכבידה בזכות תפוח?","אייזק ניוטון","גלילאו גליליי","אלברט איינשטיין"],
+["כמה ימים יש בשנה לועזית מעוברת?","366","365","367"],
+["איזה כוכב לכת מכונה ״הכוכב האדום״?","מאדים","צדק","שבתאי"],
+["מהו ההר הגבוה בעולם?","האוורסט","הקילימנג׳רו","K2"],
+["מי כתב את ״רומיאו ויוליה״?","ויליאם שייקספיר","צ׳רלס דיקנס","מולייר"],
+["מהי בירת קנדה?","אוטווה","טורונטו","מונטריאול"],
+["מהו הנהר הארוך בישראל?","הירדן","הירקון","הקישון"],
+["מהו המטבע של יפן?","ין","וון","יואן"],
+["מאיזו מדינה הגיעה הפיצה במקור?","איטליה","יוון","ספרד"],
+["מהי האות האחרונה באלף־בית העברי?","ת","ש","ר"],
+["מהי בירת מצרים?","קהיר","אלכסנדריה","לוקסור"],
+["מי היה הנשיא הראשון של ארה״ב?","ג׳ורג׳ וושינגטון","אברהם לינקולן","תומאס ג׳פרסון"],
+["מהי הנוסחה הכימית של מים?","H₂O","CO₂","O₂"],
+["כמה כוכבים יש בדגל ארה״ב?","50","48","52"],
+["מהי העיר הדרומית ביותר בישראל?","אילת","באר שבע","מצפה רמון"],
+["מהו האיבר הגדול ביותר בגוף האדם?","העור","הכבד","הריאות"],
+["כמה עצמות יש בגוף של אדם בוגר?","206","186","226"],
+["איזה חג נקרא גם ״חג האורים״?","חנוכה","סוכות","פורים"],
+["באיזה כלי תוקעים בראש השנה?","שופר","חצוצרה","חליל"],
+["באיזו יבשת נמצאת קניה?","אפריקה","אסיה","דרום אמריקה"],
+["מהו בעל החיים הגדול ביותר בעולם?","הלווייתן הכחול","הפיל האפריקני","הכריש הלווייתני"],
+["מהו הספר הראשון בתנ״ך?","בראשית","שמות","יהושע"],
+["מי הוביל את בני ישראל ביציאת מצרים?","משה","אהרון","יהושע"],
+["מהו ערכו של π בקירוב?","3.14","2.71","1.61"],
+["מהי בירת ספרד?","מדריד","ברצלונה","סביליה"],
+["באיזו עיר נמצא הכותל המערבי?","ירושלים","חברון","צפת"],
+["מה הלוויין הטבעי של כדור הארץ?","הירח","פובוס","טיטאן"],
+["איזה גז קולטים הצמחים בפוטוסינתזה?","פחמן דו־חמצני","חמצן","חנקן"],
+["כמה מיתרים יש לגיטרה קלאסית?","6","4","7"],
+["מי כתבה את ספרי ״הארי פוטר״?","ג׳יי קיי רולינג","רואלד דאל","ג׳יי אר אר טולקין"],
+["מהי המדינה הגדולה בעולם בשטחה?","רוסיה","קנדה","סין"],
+["מהי המדינה המאוכלסת ביותר בעולם כיום?","הודו","סין","ארה״ב"],
+["מהי בירת איטליה?","רומא","מילאנו","ונציה"],
+["כמה זמן, בערך, לוקח לאור השמש להגיע לכדור הארץ?","8 דקות","8 שניות","שעה"],
+["מהו המספר הראשוני הקטן ביותר?","2","1","3"],
+["כמה זה 12 כפול 12?","144","124","154"],
+["איזה בעל חיים מזוהה במיוחד עם אוסטרליה?","קנגורו","פנדה","לאמה"],
+["איזה חלק בעין נותן לה את צבעה?","הקשתית","האישון","הרשתית"],
+["באיזו שנה נחת האדם לראשונה על הירח?","1969","1965","1972"],
+["מי היה האדם הראשון שדרך על הירח?","ניל ארמסטרונג","באז אולדרין","יורי גגרין"],
+["מהו המדבר החם הגדול בעולם?","סהרה","גובי","קלהארי"],
+["מהי בירת גרמניה?","ברלין","מינכן","פרנקפורט"],
+["איזו מתכת נוזלית בטמפרטורת החדר?","כספית","עופרת","אלומיניום"],
+["מהו המטבע של בריטניה?","לירה שטרלינג","אירו","דולר"],
+["מי צייר את ״ליל כוכבים״?","וינסנט ואן גוך","קלוד מונה","פבלו פיקאסו"],
+["כמה שחקנים יש לכל קבוצת כדורסל על המגרש?","5","6","7"],
+["איזה נהר זורם דרך קהיר?","הנילוס","הפרת","החידקל"],
+["מהי הציפור הלאומית של ישראל?","הדוכיפת","הבולבול","החסידה"],
+["מהו הפרח הלאומי של ישראל?","הכלנית","הרקפת","הנרקיס"],
+["כמה חברי כנסת יש?","120","100","150"],
+["באיזו עיר יושב בית המשפט העליון?","ירושלים","תל אביב","חיפה"],
+["איזה צבע מתקבל מערבוב כחול וצהוב?","ירוק","סגול","כתום"],
+["מהו החומר הטבעי הקשה ביותר?","יהלום","ברזל","גרניט"],
+["כמה לבבות יש לתמנון?","3","1","2"],
+["איזה יונק מסוגל לעוף באמת?","העטלף","הסנאי המעופף","הקיפוד"],
+["באיזו מדינה נמצאות הפירמידות של גיזה?","מצרים","מקסיקו","ירדן"],
+["מי הלחין את הסימפוניה התשיעית עם ״האודה לשמחה״?","בטהובן","מוצרט","באך"],
+["כמה שבועות יש בשנה, בקירוב?","52","48","56"],
+["מהי בירת טורקיה?","אנקרה","איסטנבול","איזמיר"],
+["מהי בירת ארה״ב?","וושינגטון די.סי.","ניו יורק","לוס אנג׳לס"],
+["מהו כוכב הלכת הגדול במערכת השמש?","צדק","שבתאי","נפטון"],
+["איזה כוכב לכת מפורסם בטבעות שלו?","שבתאי","צדק","מאדים"],
+["באיזו טמפרטורה רותחים מים בגובה פני הים?","100 מעלות","90 מעלות","120 מעלות"],
+["כמה גרם יש בקילוגרם?","1,000","100","10,000"],
+["מי היה ראש הממשלה בזמן מלחמת ששת הימים?","לוי אשכול","גולדה מאיר","דוד בן־גוריון"],
+["מי הייתה האישה הראשונה שכיהנה כראש ממשלת ישראל?","גולדה מאיר","ציפי לבני","שולמית אלוני"],
+["מהי העיר הגדולה בישראל לפי מספר תושבים?","ירושלים","תל אביב","חיפה"],
+["לחופו של איזה ים נמצאת אילת?","ים סוף","הים התיכון","ים המלח"],
+["מה נהוג לאכול בשבועות?","מאכלי חלב","סופגניות","אוזני המן"],
+["כמה נרות מדליקים בלילה האחרון של חנוכה, בלי השמש?","8","7","9"],
+["כמה שבטים היו לעם ישראל?","12","10","7"],
+["מי הביס את גוליית?","דוד","שאול","שמשון"],
+["מאיזו שפה הגיעה המילה ״רובוט״?","צ׳כית","אנגלית","גרמנית"],
+["באיזו שנה נפלה חומת ברלין?","1989","1991","1985"],
+["מי פיתח את תורת היחסות?","אלברט איינשטיין","אייזק ניוטון","סטיבן הוקינג"],
+["מאיזה פרי מכינים גוואקמולי?","אבוקדו","מנגו","זית"],
+["מהו המרכיב העיקרי בטחינה?","שומשום","חומוס","בוטנים"],
+["מאיזו מדינה הגיע הסושי?","יפן","סין","קוריאה"],
+["כמה צבעים יש בקשת בענן?","7","6","8"],
+["איזה איבר שואב ומזרים את הדם בגוף?","הלב","הכבד","הכליות"],
+["איזו חיה מכונה ״מלך החיות״?","האריה","הנמר","הפיל"],
+["כמה זה 7 כפול 8?","56","54","64"],
+["מהו השורש הריבועי של 81?","9","8","7"],
+["כמה מעלות יש בזווית ישרה?","90","180","45"],
+["כמה סנטימטרים יש במטר?","100","1,000","10"],
+["לאיזו מדינה יש צורה של מגף?","איטליה","יוון","פורטוגל"],
+["באיזה אוקיינוס נמצאת הוואי?","השקט","האטלנטי","ההודי"],
+["איך נקרא כתב המגע לעיוורים?","ברייל","מורס","קירילי"],
+["מהו אות המצוקה המפורסם בקוד מורס?","SOS","SAS","HELP"],
+["מי כתב את ״מאה שנים של בדידות״?","גבריאל גרסיה מרקס","חורחה לואיס בורחס","פאולו קואלו"],
+["מי כתב את ״סיפור על אהבה וחושך״?","עמוס עוז","א״ב יהושע","דוד גרוסמן"],
+["מי כתב את ״הרפתקאות אליס בארץ הפלאות״?","לואיס קרול","מארק טוויין","צ׳רלס דיקנס"],
+["על איזה כלי נגינה התפרסם ג׳ימי הנדריקס?","גיטרה","תופים","פסנתר"],
+["מאיזו מדינה הלהקה ABBA?","שוודיה","נורווגיה","דנמרק"],
+["מאיזו עיר באו הביטלס?","ליברפול","לונדון","מנצ׳סטר"],
+["באיזה צבע החולצה של מוביל הטור דה פראנס?","צהוב","אדום","ירוק"],
+["כל כמה שנים מתקיימת אולימפיאדת הקיץ?","4","2","5"],
+["באיזו ארץ נולדו המשחקים האולימפיים?","יוון","איטליה","מצרים"],
+["כמה גומות יש במסלול גולף סטנדרטי?","18","9","12"],
+["באיזה ספורט משחקים עם מחבט וכדור נוצה?","בדמינטון","טניס","סקווש"],
+["כמה נקודות שווה טאצ׳דאון בפוטבול אמריקאי?","6","3","7"],
+["באיזו עיר נערך טורניר ווימבלדון?","לונדון","פריז","ניו יורק"],
+["כמה קלפים יש בחפיסה רגילה, בלי ג׳וקרים?","52","54","48"],
+["כמה משבצות יש על לוח שחמט?","64","81","100"],
+["איזה כלי שחמט נע רק באלכסון?","רץ","צריח","פרש"],
+["מהו היסוד הנפוץ ביותר ביקום?","מימן","הליום","חמצן"],
+["מה מודד ברומטר?","לחץ אוויר","טמפרטורה","לחות"],
+["מי רשם ב־1876 פטנט על הטלפון?","אלכסנדר גרהם בל","תומאס אדיסון","ניקולה טסלה"],
+["מה פירוש ראשי התיבות צה״ל?","צבא הגנה לישראל","צבא העם לישראל","צבא הגבורה לישראל"],
+["מהי בירת יוון?","אתונה","סלוניקי","ספרטה"],
+["מהי בירת רוסיה?","מוסקבה","סנט פטרבורג","נובוסיבירסק"],
+["מהי בירת סין?","בייג׳ינג","שנגחאי","הונג קונג"],
+["מהי בירת ברזיל?","ברזיליה","ריו דה ז׳ניירו","סאו פאולו"],
+["מהי בירת שווייץ?","ברן","ציריך","ז׳נבה"],
+["מהי בירת ארגנטינה?","בואנוס איירס","סנטיאגו","לימה"],
+["באיזו יבשת נמצאת פרו?","דרום אמריקה","אפריקה","אסיה"],
+["מהם צבעי דגל איטליה?","ירוק, לבן, אדום","כחול, לבן, אדום","שחור, אדום, צהוב"],
+["כמה רגליים יש לחרק?","6","8","4"],
+["איזה בעל חיים מייצר דבש?","דבורה","צרעה","נמלה"],
+["מהי הציפור הגדולה בעולם?","יען","אמו","קונדור"],
+["איזו חיה מכונה ״ספינת המדבר״?","גמל","סוס","פיל"],
+["כמה שיניים יש לאדם בוגר, כולל שיני בינה?","32","28","36"],
+["איזה ויטמין הגוף מייצר בחשיפה לשמש?","ויטמין D","ויטמין C","ויטמין A"],
+["כמה זמן לוקח לכדור הארץ להקיף את השמש?","שנה","חודש","יום"],
+["מהי היבשת הקטנה ביותר?","אוסטרליה","אירופה","אנטארקטיקה"],
+["באיזה מוזיאון מוצגת המונה ליזה?","הלובר","הפראדו","המטרופוליטן"],
+["איזו חברה מייצרת את האייפון?","אפל","סמסונג","נוקיה"],
+["מאיזה צמח מכינים טקילה?","אגבה","קנה סוכר","תפוח אדמה"],
+["איזו שפה מדוברת כשפת אם בפי הכי הרבה אנשים?","סינית מנדרינית","אנגלית","ספרדית"],
+["איזה ים מפריד בין אירופה לאפריקה?","הים התיכון","הים השחור","הים הבלטי"],
+["באיזה תאריך עברי חל יום העצמאות (במקור)?","ה׳ באייר","ט״ו בשבט","י״ד בניסן"],
+["כמה ספרים יש בחומש?","5","4","7"],
+["מהו המטבע של שווייץ?","פרנק","אירו","כתר"],
+["כמה ימים יש בחודש פברואר בשנה רגילה?","28","29","30"]
+];
+
+
+/* ============ 2. הגדרות ============ */
+const CFG={cashMs:60000,ansMs:20000,offerMs:30000,teamMs:120000,chaserMs:120000,pushMs:10000,perCorrect:5000,maxPlayers:8,seqLen:45};
+const CH=[{n:"הינשוף",d:"קל",acc:.65,t:[2400,3800]},{n:"הזאב",d:"בינוני",acc:.78,t:[1800,3100]},{n:"המכונה",d:"קשה",acc:.9,t:[1300,2400]}];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=([a,b])=>a+Math.random()*(b-a);
+const enc=n=>n.toString(36).padStart(2,"0"),dec=s=>parseInt(s,36);
+const clean=s=>String(s||"").replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁯﻿]/g,"").trim().slice(0,14);
+const optText=(id,o)=>Q[id][1+o];
+const CODE_CH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newCode=()=>Array.from({length:4},()=>CODE_CH[Math.random()*CODE_CH.length|0]).join("");
+const roomName=c=>"chase-"+c.toLowerCase();
+
+/* ============ 3. רשת: ממשק אחיד מעל room של Claude, או BroadcastChannel לבדיקה ============ */
+async function roomNet(){
+ let room=null;try{room=window.claude&&await window.claude.use("room")}catch(e){}
+ if(!room)return null;
+ return{kind:"room",async join(name){const r=await room.join(name);let myId=null;
+  return{get myId(){return myId},
+   setMine(p){r.presence(p).catch(()=>{})},
+   onPeers(f){return r.onPeers(ch=>{const me=ch.peers.find(x=>x.sameTab);if(me)myId=me.peer;
+    f(ch.peers.map(x=>({id:x.peer,isMe:x.sameTab,p:x.presence||{}})))})},
+   leave(){return r.leave().catch(()=>{})}}}};
+}
+function localNet(){
+ return{kind:"local",async join(name){
+  const id="t"+Math.random().toString(36).slice(2,10),bc=new BroadcastChannel("chase:"+name),peers=new Map(),fns=[];let mine={};
+  const out=()=>{const arr=[{id,isMe:true,p:mine},...[...peers].map(([k,v])=>({id:k,isMe:false,p:v.p}))];fns.forEach(f=>f(arr))};
+  const send=t=>bc.postMessage({t,id,p:mine});
+  bc.onmessage=e=>{const m=e.data;if(!m||m.id===id)return;if(m.t==="bye")peers.delete(m.id);else{peers.set(m.id,{p:m.p||{},at:Date.now()});if(m.t==="hello")send("here")}out()};
+  const hb=setInterval(()=>{send("beat");const now=Date.now();let ch=false;for(const[k,v]of peers)if(now-v.at>6000){peers.delete(k);ch=true}if(ch)out()},2000);
+  addEventListener("pagehide",()=>send("bye"));send("hello");
+  return{get myId(){return id},
+   setMine(p){mine={...mine};for(const k in p){if(p[k]===null)delete mine[k];else mine[k]=p[k]}send("upd");out()},
+   onPeers(f){fns.push(f);setTimeout(out,0)},
+   leave(){send("bye");clearInterval(hb);bc.close()}}}};
+}
+/* peerNet: PeerJS (WebRTC). המנחה הוא "רכזת": מחזיק את ה-presence של כולם ומשדר את הרשימה המלאה לכל שחקן.
+   join(name,{host:true}) – פותח Peer במזהה הקבוע של המשחק; נדחה עם type:"unavailable-id" אם המזהה תפוס.
+   join(name) – שחקן: Peer עם מזהה שנשמר ב-sessionStorage (לחזרה אחרי רענון), מתחבר למנחה ומנסה שוב לבד אחרי ניתוק. */
+function peerNet(){
+ if(typeof Peer!=="function")return null;
+ const net={kind:"peer",status:null},say=(t,bad)=>{try{net.status&&net.status(t,!!bad)}catch(e){}};
+ const hubId=name=>"chase-game-"+String(name).toLowerCase().replace(/^chase-/,"");
+ const rid=()=>"chase-p-"+Math.random().toString(36).slice(2,12);
+ const merge=(mine,p)=>{mine={...mine};for(const k in p){if(p[k]===null)delete mine[k];else mine[k]=p[k]}return mine};
+ const OPT={debug:0},HB=2000,DEAD=9000,DIAL=8000;
+ net.join=(name,opt={})=>opt.host?hub(hubId(name)):spoke(hubId(name));
+
+ /* --- צד המנחה --- */
+ function hub(hid){return new Promise((res,rej)=>{
+  const peer=new Peer(hid,OPT),conns=new Map(),pres=new Map(),seen=new Map(),fns=[];
+  let mine={},opened=false,dead=false,queued=false;
+  const list=()=>[{id:hid,isMe:true,p:mine},...[...pres].map(([id,p])=>({id,isMe:false,p}))];
+  const wire=()=>({t:"peers",ps:list().map(x=>({id:x.id,p:x.p}))});
+  const send=(c,m)=>{if(c.open)try{c.send(m)}catch(e){}};
+  const out=()=>{const a=list();fns.forEach(f=>f(a));
+   if(!queued){queued=true;queueMicrotask(()=>{queued=false;const m=wire();for(const c of conns.values())send(c,m)})}};
+  const drop=(id,c)=>{if(conns.get(id)!==c)return;conns.delete(id);seen.delete(id);pres.delete(id);try{c.close()}catch(e){}out()};
+  peer.on("open",()=>{opened=true;say("מחובר – משחק בין מכשירים");res(link)});
+  peer.on("connection",c=>{
+   c.on("open",()=>{if(dead)return c.close();const old=conns.get(c.peer);conns.set(c.peer,c);seen.set(c.peer,Date.now());
+    if(old&&old!==c)try{old.close()}catch(e){}send(c,wire())});
+   c.on("data",m=>{if(conns.get(c.peer)!==c||!m||typeof m!=="object")return;seen.set(c.peer,Date.now());
+    if(m.t==="mine"&&m.p&&typeof m.p==="object"&&!Array.isArray(m.p)){pres.set(c.peer,m.p);out()}
+    else if(m.t==="bye")drop(c.peer,c)});
+   c.on("close",()=>drop(c.peer,c));c.on("error",()=>drop(c.peer,c))});
+  peer.on("disconnected",()=>{if(!dead&&opened)say("החיבור לשרת נפל – שחקנים מחוברים ממשיכים, מתחבר מחדש…",true)});
+  peer.on("error",e=>{if(dead)return;if(!opened){dead=true;clearInterval(hb);try{peer.destroy()}catch(_){}rej(e||{type:"unknown"})}});
+  const hb=setInterval(()=>{if(dead)return;const now=Date.now();
+   for(const[id,c]of[...conns])if(now-(seen.get(id)||0)>DEAD)drop(id,c);else send(c,{t:"ping"});
+   if(opened&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}},HB);
+  setTimeout(()=>{if(!opened&&!dead){dead=true;clearInterval(hb);try{peer.destroy()}catch(_){}rej({type:"timeout"})}},15000);
+  const bye=()=>{for(const c of conns.values())send(c,{t:"bye"})};
+  addEventListener("pagehide",bye);
+  const link={get myId(){return hid},
+   setMine(p){mine=merge(mine,p);out()},
+   onPeers(f){fns.push(f);setTimeout(()=>f(list()),0)},
+   leave(){dead=true;clearInterval(hb);bye();setTimeout(()=>{try{peer.destroy()}catch(e){}},200)}};
+ })}
+
+ /* --- צד השחקן --- */
+ function spoke(hid){
+  let peer=null,conn=null,pend=null,myId=null,mine={},hubPs=[],dead=false,lastHub=0,dialAt=0,unavail=false;const fns=[];
+  let saved=null;try{saved=sessionStorage.getItem("chase-pid")}catch(e){}
+  const out=()=>{const a=[];let me=false;
+   if(conn)for(const x of hubPs){if(x.id===myId){me=true;a.push({id:x.id,isMe:true,p:mine})}else a.push({id:x.id,isMe:false,p:x.p||{}})}
+   if(!me)a.unshift({id:myId,isMe:true,p:mine});fns.forEach(f=>f(a))};
+  const send=m=>{if(conn&&conn.open)try{conn.send(m)}catch(e){}};
+  const lost=()=>{if(!conn)return;const c=conn;conn=null;hubPs=[];try{c.close()}catch(e){}if(!dead)say("החיבור למנחה נפל – מתחבר מחדש…",true);out()};
+  function dial(){if(dead||conn||!peer||!peer.open)return;const now=Date.now();
+   if(dialAt&&now-dialAt<DIAL)return;
+   if(dialAt&&!unavail)say("המשחק נמצא, אבל אין חיבור ישיר למנחה. נסו רשת Wi‑Fi אחרת. ממשיך לנסות…",true);
+   if(pend)try{pend.close()}catch(e){}
+   dialAt=now;unavail=false;
+   const c=pend=peer.connect(hid,{reliable:true,serialization:"json"});
+   c.on("open",()=>{if(dead||conn||c!==pend)return c.close();pend=null;conn=c;dialAt=0;lastHub=Date.now();send({t:"mine",p:mine});say("מחובר – משחק בין מכשירים")});
+   c.on("data",m=>{if(c!==conn||!m||typeof m!=="object")return;lastHub=Date.now();
+    if(m.t==="peers"&&Array.isArray(m.ps)){hubPs=m.ps;out()}else if(m.t==="bye")lost()});
+   c.on("close",()=>{if(c===conn)lost()});c.on("error",()=>{if(c===conn)lost()})}
+  function make(id){const p=new Peer(id,OPT);peer=p;
+   p.on("open",i=>{if(p!==peer)return;myId=i;try{sessionStorage.setItem("chase-pid",i)}catch(e){}out();dial()});
+   p.on("error",e=>{if(p!==peer||dead)return;const t=e&&e.type;
+    if(t==="peer-unavailable"){unavail=true;dialAt=Date.now()-DIAL+HB}       /* אין עדיין מנחה בקוד הזה – ננסה שוב בעוד רגע */
+    else if(t==="unavailable-id"){try{p.destroy()}catch(_){}make(rid())}     /* המזהה הישן עוד תפוס – מזהה חדש; המנחה יזהה לפי השם */
+    else if(t==="browser-incompatible")say("הדפדפן הזה לא תומך בחיבור ישיר (WebRTC). נסו Chrome או Safari מעודכנים.",true);
+    else if(["network","server-error","socket-error","socket-closed","disconnected"].includes(t))say("אין חיבור לשרת החיבורים – בודקים אינטרנט ומנסים שוב…",true)})}
+  make(saved||rid());
+  const hb=setInterval(()=>{if(dead)return;
+   if(conn){if(Date.now()-lastHub>DEAD)lost();else send({t:"ping"})}
+   if(peer.destroyed)make(myId||rid());else if(peer.disconnected)try{peer.reconnect()}catch(e){}
+   dial()},HB);
+  addEventListener("pagehide",()=>send({t:"bye"}));
+  return Promise.resolve({get myId(){return myId},
+   setMine(p){mine=merge(mine,p);send({t:"mine",p:mine});out()},
+   onPeers(f){fns.push(f);setTimeout(out,0)},
+   leave(){dead=true;clearInterval(hb);send({t:"bye"});setTimeout(()=>{try{peer.destroy()}catch(e){}},200)}});
+ }
+ return net;
+}
+
+/* ============ 4. מנוע המשחק – רץ אצל המנחה בלבד, והוא מקור האמת ============ */
+class Clock{
+ constructor(){this.on=false;this.rem=0;this.dl=0;this.cb=null}
+ start(ms,cb){this.on=true;this.dl=Date.now()+ms;this.cb=cb}
+ left(){return this.on?Math.max(0,this.dl-Date.now()):this.rem}
+ pause(){if(this.on){this.rem=this.left();this.on=false}}
+ resume(){if(!this.on&&this.cb){this.on=true;this.dl=Date.now()+this.rem}}
+ stop(){this.rem=this.on?this.left():this.rem;this.on=false;this.cb=null}
+ tick(){if(this.on&&this.left()<=0){this.on=false;this.rem=0;const f=this.cb;this.cb=null;f&&f()}}
+}
+class Host{
+ constructor(link,code,onChange){
+  this.l=link;this.code=code;this.onChange=onChange;this.tok=0;this.stok=0;this.last={};this.pool=[];this.d2=null;this.clock=new Clock();
+  this.s={v:1,code,ph:"lobby",n:0,round:0,players:[],ch:{type:"ai",lv:1,id:null},turn:-1,turnN:0};
+  link.setMine({role:"host",code});link.onPeers(ps=>this.peers(ps));
+  let k=0;this.iv=setInterval(()=>{this.clock.tick();if(++k%4===0&&(this.clock.on||this.d2))this.push()},250);
+  this.push();
+ }
+ /* --- עזרים --- */
+ push(){const s=this.s;s.left=Math.round(this.clock.left());s.run=this.clock.on;s.l2=this.d2?Math.max(0,this.d2-Date.now()):null;s.n++;
+  this.at=Date.now();this.l.setMine({s:JSON.parse(JSON.stringify(s))});this.onChange&&this.onChange()}
+ later(ms,fn){const t=this.tok;setTimeout(()=>{if(t===this.tok)fn()},ms)}
+ slater(ms,fn){const t=this.tok,u=this.stok;setTimeout(()=>{if(t===this.tok&&u===this.stok)fn()},ms)}
+ go(ph){this.tok++;this.stok++;this.d2=null;this.clock.stop();this.s.ph=ph}
+ stage(){this.stok++;this.d2=null}
+ q(){if(!this.pool.length)this.pool=shuffle(Q.map((_,i)=>i));return{id:this.pool.pop(),o:shuffle([0,1,2])}}
+ pl(id){return this.s.players.find(p=>p.id===id)}
+ contestants(){return this.s.players.filter(p=>p.id!==this.s.ch.id)}
+ survivors(){return this.s.players.filter(p=>p.st==="home")}
+ chaserName(){const s=this.s;return s.ch.type==="ai"?CH[s.ch.lv].n:(this.pl(s.ch.id)||{}).name||"הצ׳ייסר"}
+ /* --- קלט מהשחקנים: כל שחקן כותב presence, המנחה קורא --- */
+ peers(ps){
+  const s=this.s,seen=new Set();let ch=false;
+  for(const x of ps){const p=x.p||{};if(p.role!=="player"||p.code!==this.code)continue;
+   const name=clean(p.name);if(!name)continue;seen.add(x.id);
+   let pl=this.pl(x.id);
+   if(!pl){const off=s.players.find(q=>!q.on&&q.name===name);
+    if(off){this.rebind(off,x.id);pl=off;ch=true}
+    else if(s.ph==="lobby"&&s.players.length<CFG.maxPlayers){let nm=name,i=2;while(s.players.some(q=>q.name===nm))nm=name.slice(0,11)+" "+i++;
+     pl={id:x.id,name:nm,cash:0,taken:0,st:"in",on:true};s.players.push(pl);ch=true}
+    else continue}
+   if(!pl.on){pl.on=true;ch=true}
+   if(p.cb&&typeof p.cb.a==="string"&&p.cb.r===s.round&&(s.ph==="cash")){const c=this.countCash(p.cb.a,pl.id);if(c!==pl.cash){pl.cash=c;ch=true}}
+   if(p.act&&typeof p.act.k==="string"&&this.last[x.id]!==p.act.k){this.last[x.id]=p.act.k;this.act(pl,p.act.k,p.act.v);ch=true}
+  }
+  for(const pl of s.players)if(pl.on&&!seen.has(pl.id)){pl.on=false;ch=true}
+  if(s.ph==="lobby"){const n=s.players.length;s.players=s.players.filter(p=>p.on);if(s.ch.id&&!this.pl(s.ch.id))s.ch={type:"ai",lv:s.ch.lv,id:null};if(n!==s.players.length)ch=true}
+  if(ch)this.push();
+ }
+ rebind(pl,id){const s=this.s,old=pl.id;pl.id=id;pl.on=true;if(s.ch.id===old)s.ch.id=id;
+  if(s.seq)for(const e of s.seq)if(e[0]===old)e[0]=id;
+  for(const o of [s.of,s.h,s.he])if(o&&o.pid===old)o.pid=id}
+ countCash(a,id){const e=(this.s.seq||[]).find(x=>x[0]===id);if(!e)return 0;let n=0;
+  for(let i=0;i*3<a.length&&i<300;i++){if(a.substr(i*3,2)!==e[1].substr((i%CFG.seqLen)*2,2))break;if(a[i*3+2]==="0")n++}
+  return n*CFG.perCorrect}
+ act(pl,k,v){const s=this.s,[t,ns]=k.split(":"),n=+ns,ok3=[0,1,2].includes(v);
+  if(t==="offer"&&s.ph==="offer"&&s.of.pid===pl.id&&n===s.turnN&&ok3)this.pickOffer(v);
+  else if(t==="h"&&s.ph==="h2h"&&s.h.st==="ask"&&n===s.h.qn&&ok3){
+   if(pl.id===s.h.pid&&s.h.pa==null){this.hp=v;s.h.pa=1}
+   else if(pl.id===s.ch.id&&s.h.ca==null){this.hc=v;s.h.ca=1}
+   if(s.h.pa&&s.h.ca)this.hLock()}
+  else if(t==="f"&&s.ph==="ft"&&s.f.st==="ask"&&n===s.f.qn&&pl.st==="home"&&ok3)this.ftAnswer(pl,v);
+  else if(t==="c"&&s.ph==="fc"&&s.c.st==="ask"&&n===s.c.qn&&pl.id===s.ch.id&&ok3)this.fcResult(v);
+  else if(t==="p"&&s.ph==="fc"&&s.c.st==="push"&&n===s.c.qn&&pl.st==="home"&&ok3&&v!==s.c.last.v)this.pushAnswer(pl,v);
+  else if(t==="go"&&pl.id===s.ch.id&&s.ph==="cIntro")this.next();
+ }
+ /* --- פקודות מנחה --- */
+ setChaser(type,val){const s=this.s;if(s.ph!=="lobby")return;s.ch=type==="ai"?{type,lv:val,id:null}:{type:"human",lv:s.ch.lv,id:val};this.push()}
+ kick(id){const s=this.s;if(s.ph!=="lobby")return;s.players=s.players.filter(p=>p.id!==id);if(s.ch.id===id)s.ch={type:"ai",lv:s.ch.lv,id:null};this.push()}
+ next(){const ph=this.s.ph;
+  if(ph==="lobby")return this.start();
+  if(ph==="cashEnd")return this.nextTurn();
+  if(ph==="fIntro")return this.finalTeam();
+  if(ph==="cIntro")return this.finalChaser();
+  if(ph==="end")return this.reset()}
+ /* --- שלב א׳: צבירה, כולם במקביל --- */
+ start(){const s=this.s,c=this.contestants();if(!c.length)return;
+  s.round++;s.turn=-1;s.turnN=0;s.pot=0;for(const k of["h","he","f","c","res","of","target"])delete s[k];
+  for(const p of s.players){p.cash=0;p.taken=0;p.st=p.id===s.ch.id?"chaser":"in"}
+  const ids=shuffle(Q.map((_,i)=>i));let k=Math.random()*ids.length|0;
+  s.seq=c.map(p=>{let str="";for(let i=0;i<CFG.seqLen;i++)str+=enc(ids[k++%ids.length]);return[p.id,str]});
+  this.go("cash");
+  this.clock.start(CFG.cashMs,()=>{this.push();this.later(1500,()=>{this.go("cashEnd");delete s.seq;this.push()})});
+  this.push()}
+ /* --- שלב ב׳: הצעות ומרדף אחד על אחד --- */
+ nextTurn(){const s=this.s,c=this.contestants();s.turn++;
+  if(s.turn>=c.length)return this.finalIntro();
+  const p=c[s.turn];s.turnN++;const m=p.cash;
+  const hi=Math.max(m*3,30000),lo=m>0?Math.max(1000,Math.round(m*.3/1000)*1000):0;
+  this.go("offer");s.of={pid:p.id,o:[[2,hi],[3,m],[4,lo]]};
+  this.d2=Date.now()+CFG.offerMs;this.later(CFG.offerMs,()=>this.pickOffer(1));this.push()}
+ pickOffer(i){const s=this.s,[row,amt]=s.of.o[i],p=this.pl(s.of.pid);p.taken=amt;
+  this.go("h2h");s.h={pid:p.id,pick:i,pp:row,cp:0,qn:0};delete s.of;this.hAsk()}
+ hAsk(){const s=this.s,h=s.h;this.stage();h.qn++;h.q=this.q();h.st="ask";h.pa=null;h.ca=null;delete h.r;this.hp=null;this.hc=null;
+  this.d2=Date.now()+CFG.ansMs;this.slater(CFG.ansMs,()=>this.hLock());
+  if(s.ch.type==="ai"){const L=CH[s.ch.lv];this.slater(rnd(L.t),()=>{this.hc=Math.random()<L.acc?0:1+(Math.random()*2|0);h.ca=1;if(h.pa)this.hLock();else this.push()})}
+  this.push()}
+ hLock(){const s=this.s,h=s.h,p=this.pl(h.pid);this.stage();h.st="lock";h.r={p:this.hp,c:this.hc};this.push();
+  this.slater(1400,()=>{h.st="reveal";h.r.pok=this.hp===0;h.r.cok=this.hc===0;if(h.r.pok)h.pp++;if(h.r.cok)h.cp++;
+   if(h.pp>=8){p.st="home";h.end="home"}else if(h.cp>=h.pp){p.st="caught";h.end="caught"}
+   this.push();this.slater(3200,()=>h.end?this.hEnd():this.hAsk())})}
+ hEnd(){const s=this.s,h=s.h,p=this.pl(h.pid);s.pot=this.survivors().reduce((a,b)=>a+b.taken,0);
+  this.go("h2hEnd");s.he={pid:p.id,won:p.st==="home",amt:p.taken};this.push();this.later(5000,()=>this.nextTurn())}
+ /* --- שלב ג׳: מרדף הגמר --- */
+ finalIntro(){const s=this.s;s.pot=this.survivors().reduce((a,b)=>a+b.taken,0);delete s.h;delete s.he;
+  if(!this.survivors().length)return this.end(false);this.go("fIntro");this.push()}
+ finalTeam(){const s=this.s;this.go("ft");s.f={steps:this.survivors().length,qn:0};
+  this.clock.start(CFG.teamMs,()=>{s.target=s.f.steps;this.go("cIntro");this.push()});this.fAsk()}
+ fAsk(){const f=this.s.f;this.stage();f.qn++;f.q=this.q();f.st="ask";delete f.last;this.push()}
+ ftAnswer(pl,v){const f=this.s.f;this.stage();const ok=v===0;if(ok)f.steps++;f.st="fb";f.last={pid:pl.id,v,ok};this.push();this.slater(900,()=>this.fAsk())}
+ finalChaser(){const s=this.s;delete s.f;this.go("fc");s.c={cs:0,tgt:s.target,qn:0};this.clock.start(CFG.chaserMs,()=>this.end(true));this.cAsk()}
+ cAsk(){const s=this.s,c=s.c;this.stage();c.qn++;c.q=this.q();c.st="ask";delete c.last;
+  if(s.ch.type==="ai"){const L=CH[s.ch.lv];this.slater(rnd(L.t),()=>this.fcResult(Math.random()<L.acc?0:1+(Math.random()*2|0)))}
+  this.push()}
+ fcResult(v){const c=this.s.c;this.stage();const ok=v===0;c.last={by:"c",v,ok};
+  if(ok){c.cs++;if(c.cs>=c.tgt){c.st="caught";this.clock.stop();this.push();return this.later(1600,()=>this.end(false))}
+   c.st="fb";this.push();this.slater(700,()=>this.cAsk())}
+  else{this.clock.pause();c.st="push";this.d2=Date.now()+CFG.pushMs;this.push();this.slater(CFG.pushMs,()=>this.pushAnswer(null,-1))}}
+ pushAnswer(pl,v){const c=this.s.c;this.stage();const ok=v===0;if(ok){if(c.cs>0)c.cs--;else c.tgt++}
+  c.st="pfb";c.push={pid:pl?pl.id:null,v,ok};this.push();this.slater(1400,()=>{delete c.push;this.clock.resume();this.cAsk()})}
+ end(won){const s=this.s,sv=this.survivors();this.go("end");s.res={won,pot:s.pot||0,share:won&&sv.length?Math.round((s.pot||0)/sv.length):0};this.push()}
+ reset(){const s=this.s;this.go("lobby");s.players=s.players.filter(p=>p.on);for(const p of s.players){p.cash=0;p.taken=0;p.st="in"}
+  for(const k of["h","he","f","c","res","of","target","seq"])delete s[k];s.pot=0;this.push()}
+}
+
+/* ============ 5. צד השחקן – מקבל מצב מהמנחה ושולח פעולות ============ */
+class Client{
+ constructor(link,code,name,onChange){
+  this.l=link;this.code=code;this.name=name;this.onChange=onChange;this.s=null;this.host=null;this.sent={};this.cb={r:null,a:"",ord:[],fb:null};this.seenHost=false;
+  link.setMine({role:"player",code,name});
+  link.onPeers(ps=>{this.me=(ps.find(x=>x.isMe)||{}).id;const h=ps.find(x=>x.p&&x.p.role==="host"&&x.p.code===code&&x.p.s);
+   if(h){this.seenHost=true;this.host=h.id;if(!this.s||h.p.s.n!==this.s.n){this.s=h.p.s;this.at=Date.now();onChange()}}
+   else if(this.host){this.host=null;onChange()}});
+ }
+ act(k,v){if(this.sent[k]!==undefined)return;this.sent[k]=v;this.l.setMine({act:{k,v}});this.onChange()}
+ cashAnswer(o){const s=this.s;if(this.cb.r!==s.round)this.cb={r:s.round,a:"",ord:[],fb:null};const i=this.cb.a.length/3,e=(s.seq||[]).find(x=>x[0]===this.me);if(!e)return;
+  const qid=e[1].substr((i%CFG.seqLen)*2,2);this.cb.a+=qid+o;this.cb.fb={ok:o===0,i};this.l.setMine({cb:{r:s.round,a:this.cb.a}});this.onChange();
+  setTimeout(()=>{if(this.cb.fb&&this.cb.fb.i===i){this.cb.fb=null;this.onChange()}},o===0?350:900)}
+ cashQ(){const s=this.s,e=(s.seq||[]).find(x=>x[0]===this.me);if(!e)return null;if(this.cb.r!==s.round)this.cb={r:s.round,a:"",ord:[],fb:null};
+  const i=this.cb.a.length/3-(this.cb.fb?1:0),id=dec(e[1].substr((i%CFG.seqLen)*2,2));if(!this.cb.ord[i])this.cb.ord[i]=shuffle([0,1,2]);
+  return{id,o:this.cb.ord[i],i,cash:[...this.cb.a.matchAll(/..(.)/g)].filter(m=>m[1]==="0").length*CFG.perCorrect}}
+}
+
+/* ============ 6. מסכים זמניים – יוחלפו במסכים המעוצבים ============ */
+const app=document.getElementById("app"),$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>"₪"+Math.round(n||0).toLocaleString("he-IL");
+const mmss=l=>{const s=Math.ceil(l/1000);return(s/60|0)+":"+String(s%60).padStart(2,"0")};
+let NET=null,HOST=null,CLIENT=null,UI={scr:"home",err:""},lastHTML="";
+const S=()=>HOST?HOST.s:CLIENT&&CLIENT.s;
+const at=()=>HOST?HOST.at:CLIENT.at;
+const left=()=>{const s=S();return s?Math.max(0,s.left-(s.run?Date.now()-at():0)):0};
+const left2=()=>{const s=S();return s&&s.l2!=null?Math.max(0,s.l2-(Date.now()-at())):null};
+const nameOf=id=>{const p=(S().players||[]).find(x=>x.id===id);return p?p.name:"?"};
+const chName=()=>{const s=S();return s.ch.type==="ai"?CH[s.ch.lv].n:nameOf(s.ch.id)};
+const myId=()=>CLIENT&&CLIENT.me;
+const meP=()=>(S().players||[]).find(p=>p.id===myId());
+
+const qBlock=(q,opt={})=>`<div class="q">${esc(Q[q.id][0])}</div><div class="opts">${q.o.map(o=>{
+ const cls=[opt.pick===o?"pick":"",opt.reveal&&o===0?"ok":"",opt.reveal&&opt.bad===o&&o!==0?"bad":""].join(" ");
+ const tags=(opt.tags||[]).filter(t=>t[0]===o).map(t=>`<span class="tag ${t[2]||""}">${esc(t[1])}</span>`).join("");
+ return`<button class="opt ${cls}" ${opt.act?`data-act="${opt.act}" data-v="${o}"`:"disabled"}>${esc(optText(q.id,o))}${tags}</button>`}).join("")}</div>`;
+const ladder=h=>{let r="";for(let i=0;i<8;i++){const c=i===h.pp&&i<=h.cp?"x":i===h.pp?"p":i<=h.cp?"c":"";
+ r+=`<div class="row ${c}">${i===h.pp?(c==="x"?"נתפס!":fmt(nameOfTaken(h))):i===h.cp?esc(chName()):""}</div>`}
+ return`<div class="ladder">${r}<div class="row home">${h.pp>=8?"בבית! "+fmt(nameOfTaken(h)):"הבית"}</div></div>`};
+const nameOfTaken=h=>((S().players||[]).find(p=>p.id===h.pid)||{}).taken;
+const clockEl=(id="L")=>`<div class="clock" data-clock="${id}">–</div>`;
+const scores=()=>`<div class="list">${S().players.map(p=>`<div class="${p.on?"":"off"}"><span>${esc(p.name)}${p.id===myId()?" (את/ה)":""}</span><b>${p.st==="chaser"?"צ׳ייסר":p.st==="home"?"בבית · "+fmt(p.taken):p.st==="caught"?"נתפס":fmt(p.cash)}</b></div>`).join("")}</div>`;
+
+const SCREENS={
+ home:()=>`<section class="card center"><h1>מרדף! עם חברים</h1><p class="lead">מסך אחד פותח משחק ומציג קוד. כל השאר נכנסים מהטלפון עם הקוד.</p>
+  <button class="btn" data-act="host" ${NET&&!UI.busy?"":"disabled"}>${UI.busy?"פותח משחק…":"פתיחת משחק חדש"}</button><button class="btn alt" data-act="toJoin" ${NET?"":"disabled"}>הצטרפות עם קוד</button><div class="err">${esc(UI.err)}</div></section>`,
+ join:()=>`<section class="card"><h2>הצטרפות למשחק</h2><label>קוד המשחק<input id="code" maxlength="4" autocomplete="off" inputmode="text" value="${esc(UI.code||"")}"></label>
+  <label>השם שלך<input id="name" maxlength="14" value="${esc(UI.name||"")}"></label><div class="err">${esc(UI.err)}</div>
+  <button class="btn" data-act="join">נכנסים</button><button class="btn alt" data-act="home">חזרה</button></section>`,
+ connecting:()=>`<section class="card center"><h2>מחפש את המשחק ${esc(UI.code)}…</h2><p class="lead">ודאו שהמנחה פתח את המשחק ושהקוד נכון.</p><div class="err">${esc(UI.err)}</div><button class="btn alt" data-act="leave">ביטול</button></section>`,
+ hostGone:()=>`<section class="card center"><h2>המנחה התנתק</h2><p class="lead">המשחק נעצר. אם המנחה יחזור באותו קוד, תחזרו אוטומטית.</p><button class="btn alt" data-act="leave">יציאה</button></section>`,
+ notIn:()=>`<section class="card center"><h2>המשחק כבר התחיל</h2><p class="lead">אפשר להצטרף רק בלובי. אם התנתקת – היכנס/י שוב עם אותו שם בדיוק.</p><button class="btn alt" data-act="leave">יציאה</button></section>`,
+
+ /* ----- מסכי מנחה ----- */
+ "H.lobby":s=>`<section class="card center"><div class="k">קוד המשחק</div><div class="code">${esc(s.code)}</div><p class="lead">פותחים את אותו קישור בטלפון, בוחרים ״הצטרפות״ ומקלידים את הקוד.</p>
+  <h2>שחקנים (${s.players.length}/${CFG.maxPlayers})</h2><div class="list">${s.players.map(p=>`<div><span>${esc(p.name)}${s.ch.id===p.id?" · צ׳ייסר":""}</span><button class="ch" data-act="kick" data-v="${esc(p.id)}">הוצאה</button></div>`).join("")||`<div class="mut">עדיין אין שחקנים…</div>`}</div>
+  <h2>מי הצ׳ייסר?</h2><div class="chs">${CH.map((c,i)=>`<button class="ch ${s.ch.type==="ai"&&s.ch.lv===i?"on":""}" data-act="chAi" data-v="${i}">${c.n} · מחשב ${c.d}</button>`).join("")}
+  ${s.players.map(p=>`<button class="ch ${s.ch.id===p.id?"on":""}" data-act="chHum" data-v="${esc(p.id)}">${esc(p.name)} (שחקן)</button>`).join("")}</div>
+  <button class="btn" data-act="next" ${s.players.filter(p=>p.id!==s.ch.id).length?"":"disabled"}>מתחילים</button></section>`,
+ "H.cash":s=>`<section class="card wide"><div class="hud">${clockEl()}<h2>שלב הצבירה – כולם עונים בטלפון</h2></div>
+  <div class="list">${[...s.players].filter(p=>p.st!=="chaser").sort((a,b)=>b.cash-a.cash).map(p=>`<div><span>${esc(p.name)}</span><b>${fmt(p.cash)}</b></div>`).join("")}</div></section>`,
+ "H.cashEnd":s=>`<section class="card center"><h1>הזמן נגמר</h1>${scores()}<button class="btn" data-act="next">למרדף הראשון</button></section>`,
+ "H.offer":s=>`<section class="card"><div class="hud">${clockEl("L2")}<h2>${esc(nameOf(s.of.pid))} בוחר/ת נקודת פתיחה</h2></div>
+  ${s.of.o.map((x,i)=>`<div class="offer"><span>${["הצעה גבוהה","הסכום שנצבר","הצעה נמוכה"][i]} · ${8-x[0]} צעדים הביתה</span><b>${fmt(x[1])}</b></div>`).join("")}</section>`,
+ "H.h2h":s=>{const h=s.h,st=h.st;return`<section class="card wide split">${ladder(h)}<div><div class="hud">${st==="ask"?clockEl("L2"):""}<b>${esc(nameOf(h.pid))} נגד ${esc(chName())}</b></div>
+  ${qBlock(h.q,{reveal:st==="reveal",tags:st==="ask"?[]:[[h.r.p,nameOf(h.pid)],[h.r.c,chName(),"c"]]})}
+  <div class="msg">${st==="ask"?`${h.pa?"✔ השחקן נעל":"השחקן חושב…"} · ${h.ca?"✔ הצ׳ייסר נעל":"הצ׳ייסר חושב…"}`:st==="lock"?"והתשובה הנכונה…":(h.r.pok?"השחקן צדק":"השחקן טעה")+" · "+(h.r.cok?"הצ׳ייסר צדק":"הצ׳ייסר טעה")}</div></div></section>`},
+ "H.h2hEnd":s=>`<section class="card center"><div class="k">${s.he.won?"הגיע/ה הביתה":"נתפס/ה"}</div><h1>${esc(nameOf(s.he.pid))} ${s.he.won?"מוסיף/ה "+fmt(s.he.amt):"נתפס/ה"}</h1><p class="lead">קופת הגמר: ${fmt(s.pot)}</p></section>`,
+ "H.fIntro":s=>`<section class="card center"><div class="k">מרדף הגמר</div><h1>${fmt(s.pot)}</h1><p class="lead">בגמר: ${s.players.filter(p=>p.st==="home").map(p=>esc(p.name)).join(", ")}. 2 דקות, כל תשובה נכונה צעד. מי שלוחץ ראשון עונה.</p><button class="btn" data-act="next">הפעלת השעון</button></section>`,
+ "H.ft":s=>{const f=s.f;return`<section class="card"><div class="hud">${clockEl()}<div class="big">${f.steps} צעדים</div></div>${qBlock(f.q,{reveal:f.st==="fb",bad:f.last&&f.last.v,tags:f.last?[[f.last.v,nameOf(f.last.pid)]]:[]})}</section>`},
+ "H.cIntro":s=>`<section class="card center"><div class="k">תורו של ${esc(chName())}</div><h1>${s.target} צעדים</h1><p class="lead">לצ׳ייסר יש 2 דקות. כשהוא טועה – השעון עוצר והקבוצה יכולה להחזיר אותו צעד.</p><button class="btn" data-act="next">${esc(chName())}, צא לדרך</button></section>`,
+ "H.fc":s=>{const c=s.c;return`<section class="card"><div class="hud">${clockEl()}<div class="big" dir="ltr">${c.cs} / ${c.tgt}</div></div><div class="track">${Array.from({length:c.tgt},(_,i)=>`<i class="${i<c.cs?"r":""}"></i>`).join("")}</div>
+  ${qBlock(c.q,{reveal:c.st!=="ask"&&c.st!=="push",bad:c.push?c.push.v:c.last&&c.last.v,tags:c.last?[[c.last.v,chName(),"c"]]:[]})}
+  <div class="msg">${c.st==="ask"?"הצ׳ייסר עונה…":c.st==="push"?`הוא טעה! הקבוצה – ${clockEl("L2").replace('class="clock"','class=""')} שניות להחזיר אותו`:c.st==="pfb"?(c.push.ok?"החזרתם אותו צעד!":"לא הפעם"):c.st==="caught"?"נתפסתם!":c.last&&c.last.ok?"נכון…":""}</div></section>`},
+ "H.end":s=>`<section class="card center"><div class="k">${s.res.won?"הקבוצה ניצחה!":"הצ׳ייסר ניצח"}</div><h1>${s.res.won?fmt(s.res.pot):esc(chName())+" לוקח הכול"}</h1>${s.res.won?`<p class="lead">כל שורד לוקח ${fmt(s.res.share)}</p>`:""}${scores()}<button class="btn" data-act="next">משחק חדש באותו קוד</button></section>`,
+
+ /* ----- מסכי שחקן ----- */
+ "P.lobby":s=>`<section class="card center"><div class="k">משחק ${esc(s.code)}</div><h1>נכנסת, ${esc(meP().name)}!</h1><p class="lead">${s.ch.id===myId()?"בחרו בך להיות הצ׳ייסר 😈":"מחכים שהמנחה יתחיל…"}</p>${scores()}</section>`,
+ "P.cash":s=>{if(meP().st==="chaser")return`<section class="card center"><h2>השחקנים צוברים כסף</h2>${clockEl()}${scores()}</section>`;
+  const q=CLIENT.cashQ();if(!q)return`<section class="card center"><h2>שלב הצבירה</h2></section>`;const fb=CLIENT.cb.fb;
+  return`<section class="card"><div class="hud">${clockEl()}<div class="big">${fmt(q.cash)}</div></div>${left()>0?qBlock(q,{act:fb?"":"cash",reveal:!!fb,bad:fb&&!fb.ok?+CLIENT.cb.a.slice(-1):undefined}):`<h2>הזמן נגמר!</h2>`}</section>`},
+ "P.cashEnd":s=>`<section class="card center"><h1>${meP().st==="chaser"?"מוכן/ה לצוד?":"צברת "+fmt(meP().cash)}</h1>${scores()}</section>`,
+ "P.offer":s=>{if(s.of.pid!==myId())return`<section class="card center"><h2>${esc(nameOf(s.of.pid))} בוחר/ת הצעה</h2></section>`;const k="offer:"+s.turnN,sent=CLIENT.sent[k];
+  return`<section class="card"><div class="hud">${clockEl("L2")}<h2>מאיפה יוצאים?</h2></div>${s.of.o.map((x,i)=>`<button class="offer" data-act="${sent==null?"offer":""}" data-v="${i}" ${sent!=null?"disabled":""}><span>${["הצעה גבוהה","הסכום שצברת","הצעה נמוכה"][i]} · ${8-x[0]} צעדים</span><b>${fmt(x[1])}</b></button>`).join("")}</section>`},
+ "P.h2h":s=>{const h=s.h,role=h.pid===myId()?"p":s.ch.id===myId()?"c":null,k="h:"+h.qn,sent=CLIENT.sent[k];
+  const canAct=role&&h.st==="ask"&&sent==null;
+  return`<section class="card">${role?"":ladder(h)}<div class="hud">${h.st==="ask"?clockEl("L2"):""}<b>${role==="p"?"את/ה בורח/ת":role==="c"?"את/ה הצ׳ייסר":"צופים"} · ${h.pp>=8?"":8-h.pp+" הביתה"}</b></div>
+  ${qBlock(h.q,{act:canAct?"h":"",pick:sent,reveal:h.st==="reveal",tags:h.st==="ask"?[]:[[h.r.p,nameOf(h.pid)],[h.r.c,chName(),"c"]]})}
+  <div class="msg">${sent!=null&&h.st==="ask"?"ננעל ✔":""}${h.st==="reveal"?(h.end==="home"?"הביתה!":h.end==="caught"?"נתפס!":""):""}</div></section>`},
+ "P.h2hEnd":s=>`<section class="card center"><h1>${s.he.pid===myId()?(s.he.won?"הגעת הביתה!":"נתפסת"):esc(nameOf(s.he.pid))+(s.he.won?" בבית":" נתפס/ה")}</h1><p class="lead">קופת הגמר: ${fmt(s.pot)}</p></section>`,
+ "P.fIntro":s=>`<section class="card center"><h1>${meP().st==="home"?"את/ה בגמר!":"מרדף הגמר"}</h1><p class="lead">${meP().st==="home"?"תהיו מהירים – מי שלוחץ ראשון עונה בשם כולם.":"צופים ומעודדים."}</p></section>`,
+ "P.ft":s=>{const f=s.f,me=meP().st==="home",k="f:"+f.qn;
+  return`<section class="card"><div class="hud">${clockEl()}<div class="big">${f.steps} צעדים</div></div>${qBlock(f.q,{act:me&&f.st==="ask"&&CLIENT.sent[k]==null?"f":"",reveal:f.st==="fb",bad:f.last&&f.last.v,tags:f.last?[[f.last.v,nameOf(f.last.pid)]]:[]})}</section>`},
+ "P.cIntro":s=>`<section class="card center"><h1>${s.target} צעדים</h1><p class="lead">${s.ch.id===myId()?"תורך לרדוף. לחיצה מתחילה את השעון.":"עכשיו הצ׳ייסר רודף אחריכם."}</p>${s.ch.id===myId()?`<button class="btn" data-act="go">יוצא/ת לדרך</button>`:""}</section>`,
+ "P.fc":s=>{const c=s.c,isC=s.ch.id===myId(),me=meP().st==="home";
+  const act=isC&&c.st==="ask"&&CLIENT.sent["c:"+c.qn]==null?"c":me&&c.st==="push"&&CLIENT.sent["p:"+c.qn]==null?"p":"";
+  return`<section class="card"><div class="hud">${clockEl(c.st==="push"?"L2":"L")}<div class="big" dir="ltr">${c.cs} / ${c.tgt}</div></div>
+  ${c.st==="ask"&&!isC?`<h2>הצ׳ייסר עונה…</h2>`:qBlock(c.q,{act,reveal:c.st==="fb"||c.st==="pfb"||c.st==="caught",bad:c.push?c.push.v:c.last&&c.last.v,tags:c.last?[[c.last.v,chName(),"c"]]:[]})}
+  <div class="msg">${c.st==="push"?(me?"הוא טעה! מהר – מה התשובה?":"הקבוצה מנסה להחזיר אותו"):c.st==="pfb"?(c.push.ok?"החזרתם אותו!":"לא הפעם"):""}</div></section>`},
+ "P.end":s=>`<section class="card center"><h1>${s.res.won?"ניצחתם!":"הצ׳ייסר ניצח"}</h1>${s.res.won&&meP().st==="home"?`<p class="lead">הזכייה שלך: ${fmt(s.res.share)}</p>`:""}${scores()}<p class="mut">המנחה יכול לפתוח משחק חדש באותו קוד.</p></section>`
+};
+
+function screenKey(){
+ if(HOST)return"H."+HOST.s.ph;
+ if(CLIENT){if(!CLIENT.s)return CLIENT.seenHost?"hostGone":"connecting";if(!CLIENT.host)return"hostGone";if(!meP())return CLIENT.s.ph==="lobby"?"connecting":"notIn";return"P."+CLIENT.s.ph}
+ return UI.scr}
+function render(){const k=screenKey(),s=S();let html;try{html=SCREENS[k](s)}catch(e){html=`<section class="card"><h2>טוען…</h2></section>`;console.error(e)}
+ if(html!==lastHTML){const ae=document.activeElement,id=ae&&ae.id,val=ae&&ae.value;app.innerHTML=html;lastHTML=html;if(id&&$("#"+id)){$("#"+id).focus()}}
+ tickClocks()}
+function tickClocks(){for(const el of document.querySelectorAll("[data-clock]")){const v=el.dataset.clock==="L2"?left2():left();el.textContent=v==null?"–":v>=60000?mmss(v):Math.ceil(v/1000)}}
+setInterval(()=>{tickClocks();const s=S();if(CLIENT&&s&&s.ph==="cash"&&lastHTML.includes("data-act=\"cash\"")===(left()<=0))render()},200);
+
+const netErr=e=>{const t=e&&e.type;
+ if(t==="browser-incompatible")return"הדפדפן הזה לא תומך בחיבור ישיר (WebRTC). נסו Chrome או Safari מעודכנים.";
+ if(t==="unavailable-id")return"כל הקודים שניסינו תפוסים כרגע. נסו שוב.";
+ return"לא הצלחנו להתחבר לשרת החיבורים. בדקו את החיבור לאינטרנט ונסו שוב."};
+async function hostGame(){if(UI.busy||HOST)return;UI.busy=true;UI.err="";render();
+ try{let code,link,tries=0;
+  for(;;){code=newCode();try{link=await NET.join(roomName(code),{host:true});break}
+   catch(e){if(e&&e.type==="unavailable-id"&&++tries<6)continue;throw e}}   /* מזהה המנחה תפוס – קוד חדש */
+  HOST=new Host(link,code,render)}
+ catch(e){console.warn("host failed",e&&e.type);UI.err=netErr(e)}
+ UI.busy=false;render()}
+async function joinGame(code,name){UI.code=code;UI.name=name;UI.err="";try{sessionStorage.setItem("chase-me",JSON.stringify({code,name}))}catch(e){}
+ const link=await NET.join(roomName(code));CLIENT=new Client(link,code,name,render);CLIENT.link=link;render();
+ setTimeout(()=>{if(CLIENT&&!CLIENT.seenHost&&!UI.err){UI.err="לא נמצא משחק עם הקוד הזה עדיין. ממשיך לחפש…";render()}},7000)}
+function netStatus(t,bad){$("#net").textContent=t;if(CLIENT&&!CLIENT.s){UI.err=bad?t:"";render()}}
+
+app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||!b.dataset.act)return;const a=b.dataset.act,v=b.dataset.v;
+ if(a==="host")hostGame();
+ else if(a==="toJoin"){UI.scr="join";UI.err="";render()}
+ else if(a==="home"){UI.scr="home";render()}
+ else if(a==="join"){const code=clean($("#code").value).toUpperCase().replace(/[^A-Z0-9]/g,""),name=clean($("#name").value);
+  if(code.length!==4){UI.err="הקוד הוא 4 תווים";UI.code=code;UI.name=name;return render()}if(!name){UI.err="צריך שם";UI.code=code;return render()}joinGame(code,name)}
+ else if(a==="leave"){if(CLIENT){CLIENT.link.leave();CLIENT=null}try{sessionStorage.removeItem("chase-me")}catch(e){}UI.scr="home";UI.err="";render()}
+ else if(HOST){if(a==="next")HOST.next();else if(a==="kick")HOST.kick(v);else if(a==="chAi")HOST.setChaser("ai",+v);else if(a==="chHum")HOST.setChaser("human",v)}
+ else if(CLIENT){const s=CLIENT.s;
+  if(a==="cash")CLIENT.cashAnswer(+v);
+  else if(a==="offer")CLIENT.act("offer:"+s.turnN,+v);
+  else if(a==="h")CLIENT.act("h:"+s.h.qn,+v);
+  else if(a==="f")CLIENT.act("f:"+s.f.qn,+v);
+  else if(a==="c")CLIENT.act("c:"+s.c.qn,+v);
+  else if(a==="p")CLIENT.act("p:"+s.c.qn,+v);
+  else if(a==="go")CLIENT.act("go:"+s.target,1)}
+});
+
+render();
+(async()=>{let local=false;try{local=new URLSearchParams(location.search).get("local")==="1"}catch(e){}
+ NET=local?localNet():peerNet();   /* ברירת מחדל: PeerJS. ‎?local=1 – BroadcastChannel לבדיקות. (roomNet נשאר לשימוש בתוך Claude) */
+ if(!NET){$("#net").textContent="אין חיבור";UI.err="לא הצלחנו לטעון את רכיב החיבור (PeerJS). בדקו את החיבור לאינטרנט ורעננו את הדף.";render();return}
+ NET.status=netStatus;
+ $("#net").textContent=NET.kind==="peer"?"מוכן – משחק בין מכשירים":"מצב בדיקה – לשוניות באותו דפדפן";
+ render();
+ let saved=null;try{saved=JSON.parse(sessionStorage.getItem("chase-me")||"null")}catch(e){}
+ if(saved&&saved.code&&saved.name)joinGame(saved.code,saved.name)})();
+window.__chase={get host(){return HOST},get client(){return CLIENT}};
+}
+</script>
+</body>
+</html>
