@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מרדף! מרובה משתתפים</title>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ===== Night Pursuit – סקין לפי chase-studio-kit (צבעים ומידות מ-manifest/components) =====
@@ -454,6 +454,97 @@ function peerNet(){
  return net;
 }
 
+/* mqttNet: ממסר דרך שרת הודעות ציבורי (MQTT over WebSocket, בלי חשבון). עובד בכל רשת כי אין חיבור ישיר בין הטלפונים.
+   אותו מבנה כמו peerNet: המנחה הוא הרכזת. נושאים תחת chase-game/v1/<קוד>:
+   /h – המנחה משדר את ה-presence של כולם (גם כדופק כל 2.5 שניות) · /p/<id> – כל שחקן שולח את ה-presence שלו
+   /q – מנחה חדש שואל אם הקוד תפוס, ומנחה קיים עונה מיד ב-/h. המנחה בוחר את השרת הראשון שעונה; שחקן עובר בין השרתים עד שמוצא אותו. */
+function mqttNet(){
+ if(typeof mqtt==="undefined"||!mqtt.connect)return null;
+ const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+ const net={kind:"relay",status:null},say=(t,bad)=>{try{net.status&&net.status(t,!!bad)}catch(e){}};
+ const base=name=>"chase-game/v1/"+String(name).toLowerCase().replace(/^chase-/,"");
+ const rid=()=>Math.random().toString(36).slice(2,12);
+ const enc=o=>JSON.stringify(o);
+ const dec=m=>{try{const o=JSON.parse(typeof m==="string"?m:new TextDecoder().decode(m));return o&&typeof o==="object"&&!Array.isArray(o)?o:null}catch(e){return null}};
+ const merge=(mine,p)=>{mine={...mine};for(const k in p){if(p[k]===null)delete mine[k];else mine[k]=p[k]}return mine};
+ const HB=2500,DEAD=10000;
+ const conn=(url,will,rp)=>mqtt.connect(url,{clientId:"chase_"+rid(),clean:true,keepalive:20,connectTimeout:7000,reconnectPeriod:rp,will});
+ net.join=(name,opt={})=>opt.host?hub(base(name)):spoke(base(name));
+
+ /* --- צד המנחה --- */
+ function hub(B){return new Promise((res,rej)=>{
+  const sid=rid(),hid="h"+sid,pres=new Map(),seen=new Map(),sids=new Map(),fns=[];
+  let mine={},cl=null,dead=false,timer=null,lastPub=0,bi=0,hb=null;
+  const list=()=>[{id:hid,isMe:true,p:mine},...[...pres].map(([id,p])=>({id,isMe:false,p}))];
+  const pub=()=>{timer=null;lastPub=Date.now();if(cl&&cl.connected)cl.publish(B+"/h",enc({t:"peers",sid,ps:list().map(x=>({id:x.id,p:x.p}))}),{qos:1})};
+  const out=()=>{const a=list();fns.forEach(f=>f(a));if(!timer)timer=setTimeout(pub,Math.max(0,150-(Date.now()-lastPub)))};
+  const drop=id=>{if(!pres.has(id))return;pres.delete(id);seen.delete(id);sids.delete(id);out()};
+  const bye=()=>{if(cl&&cl.connected)cl.publish(B+"/h",enc({t:"bye",sid}),{qos:0})};
+  function attempt(){
+   if(bi>=BROKERS.length)return rej({type:"network"});
+   const c=conn(BROKERS[bi],{topic:B+"/h",payload:enc({t:"bye",sid}),qos:0,retain:false},0);let done=false,taken=false;
+   const next=()=>{if(done)return;done=true;try{c.end(true)}catch(e){}bi++;attempt()};
+   const to=setTimeout(next,8000);
+   c.on("error",next);
+   c.on("message",(t,m)=>{if(t===B+"/h"){const o=dec(m);if(o&&o.t==="peers"&&o.sid!==sid)taken=true}   /* מנחה אחר כבר משדר בקוד הזה */
+    else if(c===cl&&t===B+"/q")pub();                                                                  /* מנחה חדש שואל אם הקוד תפוס – עונים מיד */
+    else if(c===cl&&t.startsWith(B+"/p/")){const id=t.slice(B.length+3),o=dec(m);if(!o||!id||id===hid)return;
+     if(o.t==="mine"&&o.p&&typeof o.p==="object"&&!Array.isArray(o.p)){const chg=sids.get(id)!==o.sid||enc(pres.get(id))!==enc(o.p);
+      sids.set(id,o.sid);seen.set(id,Date.now());if(chg){pres.set(id,o.p);out()}}
+     else if(o.t==="bye"&&sids.get(id)===o.sid)drop(id)}});
+   c.on("connect",()=>{if(done)return;clearTimeout(to);
+    c.subscribe(B+"/h",{qos:1},()=>{c.publish(B+"/q",enc({sid}),{qos:1});setTimeout(()=>{if(done)return;done=true;
+     if(taken){try{c.end(true)}catch(e){}return rej({type:"unavailable-id"})}   /* הקוד תפוס – hostGame ייצר קוד חדש */
+     c.unsubscribe(B+"/h");cl=c;c.options.reconnectPeriod=2500;c.removeAllListeners("error");
+     c.on("error",()=>{});
+     c.on("offline",()=>{if(!dead)say("החיבור לשרת נפל – מתחבר מחדש…",true)});
+     c.on("connect",()=>{if(!dead){say("מחובר – משחק בין מכשירים");pub()}});
+     c.subscribe([B+"/p/+",B+"/q"],{qos:1});say("מחובר – משחק בין מכשירים");
+     hb=setInterval(()=>{if(dead)return;const now=Date.now();for(const[id,at]of[...seen])if(now-at>DEAD)drop(id);
+      if(now-lastPub>=HB-100)pub()},HB);
+     res(link)},1800)})});
+  }
+  attempt();
+  addEventListener("pagehide",bye);
+  const link={get myId(){return hid},
+   setMine(p){mine=merge(mine,p);out()},
+   onPeers(f){fns.push(f);setTimeout(()=>f(list()),0)},
+   leave(){dead=true;clearInterval(hb);bye();setTimeout(()=>{try{cl.end()}catch(e){}},300)}};
+ })}
+
+ /* --- צד השחקן --- */
+ function spoke(B){
+  let myId=null;try{myId=sessionStorage.getItem("chase-pid")}catch(e){}
+  if(!myId||!/^p[a-z0-9]{4,12}$/.test(myId)){myId="p"+rid();try{sessionStorage.setItem("chase-pid",myId)}catch(e){}}
+  const sid=rid(),fns=[];let mine={},hubPs=[],hubSid=null,lastHub=0,found=false,cl=null,bi=0,since=Date.now(),dead=false;
+  try{const k=+sessionStorage.getItem("chase-bi");if(k>=0&&k<BROKERS.length)bi=k}catch(e){}   /* אחרי רענון – מתחילים מהשרת שעבד */
+  const out=()=>{const a=[];let me=false;
+   if(found)for(const x of hubPs){if(x.id===myId){me=true;a.push({id:x.id,isMe:true,p:mine})}else a.push({id:x.id,isMe:false,p:x.p||{}})}
+   if(!me)a.unshift({id:myId,isMe:true,p:mine});fns.forEach(f=>f(a))};
+  const send=(t,qos)=>{if(cl&&cl.connected)cl.publish(B+"/p/"+myId,enc({t,sid,p:mine}),{qos})};
+  const lost=()=>{if(!found)return;found=false;hubPs=[];since=Date.now();if(!dead)say("החיבור למנחה נפל – מתחבר מחדש…",true);out()};
+  function connect(){if(cl)try{cl.end(true)}catch(e){}
+   const c=cl=conn(BROKERS[bi],{topic:B+"/p/"+myId,payload:enc({t:"bye",sid}),qos:0,retain:false},2500);since=Date.now();
+   c.on("connect",()=>{if(c!==cl)return;since=Date.now();c.subscribe(B+"/h",{qos:1});send("mine",1)});
+   c.on("message",(t,m)=>{if(c!==cl)return;const o=dec(m);if(!o)return;
+    if(o.t==="peers"&&Array.isArray(o.ps)){const first=!found;found=true;hubSid=o.sid;lastHub=Date.now();hubPs=o.ps;if(first){say("מחובר – משחק בין מכשירים");try{sessionStorage.setItem("chase-bi",bi)}catch(e){}}out()}
+    else if(o.t==="bye"&&o.sid===hubSid)lost()});
+   c.on("error",()=>{});
+   c.on("offline",()=>{if(c===cl&&!dead&&!found)say("אין חיבור לשרת – בודקים אינטרנט ומנסים שוב…",true)})}
+  connect();
+  const hb=setInterval(()=>{if(dead)return;const now=Date.now();
+   if(found&&now-lastHub>DEAD)lost();
+   if(found||cl&&cl.connected)send("mine",0);   /* דופק: ה-presence המלא, כדי שהמנחה יזהה גם אחרי ניתוק */
+   if(!found&&now-since>(cl&&cl.connected?6000:9000)){bi=(bi+1)%BROKERS.length;connect()}},HB);   /* מחפשים את המנחה בשרת הבא */
+  addEventListener("pagehide",()=>send("bye",0));
+  return Promise.resolve({get myId(){return myId},
+   setMine(p){mine=merge(mine,p);send("mine",1);out()},
+   onPeers(f){fns.push(f);setTimeout(out,0)},
+   leave(){dead=true;clearInterval(hb);send("bye",0);setTimeout(()=>{try{cl.end()}catch(e){}},300)}});
+ }
+ return net;
+}
+
 /* ============ 4. מנוע המשחק – רץ אצל המנחה בלבד, והוא מקור האמת ============ */
 class Clock{
  constructor(){this.on=false;this.rem=0;this.dl=0;this.cb=null}
@@ -740,11 +831,16 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||!
 });
 
 render();
-(async()=>{let local=false;try{local=new URLSearchParams(location.search).get("local")==="1"}catch(e){}
- NET=local?localNet():peerNet();   /* ברירת מחדל: PeerJS. ‎?local=1 – BroadcastChannel לבדיקות. (roomNet נשאר לשימוש בתוך Claude) */
- if(!NET){$("#net").textContent="אין חיבור";UI.err="לא הצלחנו לטעון את רכיב החיבור (PeerJS). בדקו את החיבור לאינטרנט ורעננו את הדף.";render();return}
+const loadScript=src=>new Promise(r=>{const el=document.createElement("script");el.src=src;el.onload=()=>r(true);el.onerror=()=>r(false);document.head.appendChild(el)});
+(async()=>{let q=null;try{q=new URLSearchParams(location.search)}catch(e){}
+ const local=q&&q.get("local")==="1",peer=q&&q.get("peer")==="1";
+ /* ברירת מחדל: mqttNet (שרת הודעות ציבורי – עובד בכל רשת). ‎?local=1 – BroadcastChannel לבדיקות.
+    ‎?peer=1 – PeerJS ישיר (נכשל ברוב רשתות הסלולר כי שרתי הממסר שלו לא זמינים). roomNet נשאר לשימוש בתוך Claude. */
+ if(peer)await loadScript("https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js");
+ NET=local?localNet():peer?peerNet():mqttNet();
+ if(!NET){$("#net").textContent="אין חיבור";UI.err="לא הצלחנו לטעון את רכיב החיבור. בדקו את החיבור לאינטרנט ורעננו את הדף.";render();return}
  NET.status=netStatus;
- $("#net").textContent=NET.kind==="peer"?"מוכן – משחק בין מכשירים":"מצב בדיקה – לשוניות באותו דפדפן";
+ $("#net").textContent=NET.kind==="local"?"מצב בדיקה – לשוניות באותו דפדפן":"מוכן – משחק בין מכשירים";
  render();
  let saved=null;try{saved=JSON.parse(sessionStorage.getItem("chase-me")||"null")}catch(e){}
  if(saved&&saved.code&&saved.name)joinGame(saved.code,saved.name)})();
