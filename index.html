@@ -72,6 +72,10 @@ input:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--cy)}
 .stat{display:flex;flex-direction:column;align-items:flex-end;text-align:left;line-height:1.25}
 #ph{color:var(--acc);font-weight:800;font-size:clamp(14px,1.4vw,18px)}
 .badge{font-size:12px;color:var(--mut)}
+.hdr-l{display:flex;align-items:center;gap:12px}
+.sndb{width:42px;height:42px;flex:none;display:grid;place-items:center;font-size:20px;border-radius:50%;background:#0A1628;box-shadow:inset 0 0 0 2px var(--acc)}
+.sndb[aria-pressed="false"]{opacity:.55;box-shadow:inset 0 0 0 2px var(--mut)}
+.sndb:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 main{max-width:1240px;margin:auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px) 40px}
 .scr{display:grid;gap:clamp(12px,1.6vw,18px);max-width:760px;margin:0 auto}
@@ -173,7 +177,7 @@ button.offer:disabled{opacity:.6;cursor:default}
 </style>
 </head>
 <body>
-<header class="top pn"><div class="brand"><span class="chv" aria-hidden="true"><i></i><i></i><i></i></span><div class="logo">מרדף!</div></div><div class="stat"><span id="ph"></span><span class="badge" id="net">מתחבר לרשת…</span></div></header>
+<header class="top pn"><div class="brand"><span class="chv" aria-hidden="true"><i></i><i></i><i></i></span><div class="logo">מרדף!</div></div><div class="hdr-l"><button id="snd" class="sndb" type="button" hidden aria-pressed="true" aria-label="צלילים פועלים – לחצו להשתקה">🔊</button><div class="stat"><span id="ph"></span><span class="badge" id="net">מתחבר לרשת…</span></div></div></header>
 <main id="app"></main>
 <script>
 {
@@ -790,11 +794,52 @@ function screenKey(){
  if(HOST)return"H."+HOST.s.ph;
  if(CLIENT){if(!CLIENT.s)return CLIENT.seenHost?"hostGone":"connecting";if(!CLIENT.host)return"hostGone";if(!meP())return CLIENT.s.ph==="lobby"?"connecting":"notIn";return"P."+CLIENT.s.ph}
  return UI.scr}
-function render(){const k=screenKey(),s=S();try{document.body.dataset.tone=toneOf(k,s);$("#ph").textContent=PH[k.split(".").pop()]||""}catch(e){}let html;try{html=SCREENS[k](s)}catch(e){html=`<section class="card"><h2>טוען…</h2></section>`;console.error(e)}
+function render(){const k=screenKey(),s=S();try{document.body.dataset.tone=toneOf(k,s);$("#ph").textContent=PH[k.split(".").pop()]||"";$("#snd").hidden=!HOST;if(HOST)soundEvents(HOST.s)}catch(e){}let html;try{html=SCREENS[k](s)}catch(e){html=`<section class="card"><h2>טוען…</h2></section>`;console.error(e)}
  if(html!==lastHTML){const ae=document.activeElement,id=ae&&ae.id,val=ae&&ae.value;app.innerHTML=html;lastHTML=html;if(id&&$("#"+id)){$("#"+id).focus()}}
  tickClocks()}
 function tickClocks(){for(const el of document.querySelectorAll("[data-clock]")){const v=el.dataset.clock==="L2"?left2():left();el.textContent=v==null?"–":v>=60000?mmss(v):Math.ceil(v/1000)}}
-setInterval(()=>{tickClocks();const s=S();if(CLIENT&&s&&s.ph==="cash"&&lastHTML.includes("data-act=\"cash\"")===(left()<=0))render()},200);
+setInterval(()=>{tickClocks();clockSound();const s=S();if(CLIENT&&s&&s.ph==="cash"&&lastHTML.includes("data-act=\"cash\"")===(left()<=0))render()},200);
+
+/* ============ 7. צלילים – מסונתזים בדפדפן (Web Audio), בלי קבצים. מושמעים רק במסך המנחה ============ */
+const SND=(()=>{let ctx=null,out=null,on=true;try{on=localStorage.getItem("chase-snd")!=="0"}catch(e){}
+ const ac=()=>{try{if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();
+   const comp=ctx.createDynamicsCompressor(),g=ctx.createGain();g.gain.value=.9;comp.connect(g).connect(ctx.destination);out=comp}
+  if(ctx.state==="suspended")ctx.resume()}catch(e){return null}return ctx};
+ const tone=(f,at,dur,{type="sine",vol=.2,f2=0,atk=.006}={})=>{const c=ac();if(!c||c.state!=="running")return;
+  const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+atk);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.05)};
+ const fx={
+  tick:()=>tone(1150,0,.045,{type:"square",vol:.035}),                                            /* שעון רגיל */
+  hot:()=>{tone(1500,0,.06,{type:"square",vol:.07});tone(62,0,.2,{vol:.45,f2:42})},                /* 10 שניות אחרונות: טיק + פעימת בס */
+  last:()=>{tone(1750,0,.08,{type:"square",vol:.09});tone(62,0,.18,{vol:.5,f2:40});tone(62,.24,.16,{vol:.38,f2:40})}, /* 3 אחרונות: דופק כפול */
+  lock:()=>{tone(440,0,.1,{type:"triangle",vol:.12});tone(660,.07,.14,{type:"triangle",vol:.1})},
+  ok:()=>[523,659,784].forEach((f,i)=>tone(f,i*.08,.28,{type:"triangle",vol:.16})),
+  bad:()=>tone(300,0,.38,{type:"sawtooth",vol:.08,f2:190}),
+  home:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.1,.45,{type:"triangle",vol:.17})),
+  caught:()=>{tone(196,0,.8,{type:"sawtooth",vol:.11,f2:98});tone(208,0,.8,{type:"sawtooth",vol:.08,f2:104});tone(55,0,.6,{vol:.4,f2:35})},
+  step:()=>tone(110,0,.22,{vol:.32,f2:68}),
+  buzz:()=>{tone(150,0,.75,{type:"square",vol:.1});tone(153,0,.75,{type:"sawtooth",vol:.07})},
+  go:()=>tone(220,0,.45,{type:"sawtooth",vol:.06,f2:880}),
+  win:()=>[392,523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.65,{type:"triangle",vol:.16})),
+  lose:()=>[392,349,311,262].forEach((f,i)=>tone(f,i*.22,.5,{type:"sawtooth",vol:.07}))};
+ return{get on(){return on},unlock(){if(on)ac()},toggle(){on=!on;try{localStorage.setItem("chase-snd",on?"1":"0")}catch(e){}if(on)ac();return on},
+  play(k){if(on&&fx[k])try{fx[k]()}catch(e){}}}})();
+addEventListener("pointerdown",()=>SND.unlock(),true);addEventListener("keydown",()=>SND.unlock(),true);   /* דפדפנים מאפשרים צליל רק אחרי מגע */
+$("#snd").addEventListener("click",()=>{const on=SND.toggle(),b=$("#snd");b.textContent=on?"🔊":"🔇";b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",on?"צלילים פועלים – לחצו להשתקה":"צלילים מושתקים – לחצו להפעלה")});
+if(!SND.on){$("#snd").textContent="🔇";$("#snd").setAttribute("aria-pressed","false");$("#snd").setAttribute("aria-label","צלילים מושתקים – לחצו להפעלה")}
+let lastSec=null;
+function clockSound(){if(!HOST){lastSec=null;return}const el=document.querySelector("[data-clock]"),s=HOST.s;
+ const L2=el&&el.dataset.clock==="L2",v=!el?null:L2?left2():left(),run=L2?s.l2!=null:s.run;
+ if(v==null||!run){lastSec=null;return}const sec=Math.ceil(v/1000);
+ if(lastSec!=null&&sec!==lastSec&&sec>0)SND.play(sec<=3?"last":sec<=10?"hot":"tick");lastSec=sec}
+let SP=null;
+function soundEvents(s){const h=s.h,f=s.f,c=s.c,cur={ph:s.ph,h:h&&h.st,f:f&&f.st,fq:f&&f.qn,c:c&&c.st,cq:c&&c.qn};
+ const P=SP;SP=cur;if(!P)return;
+ if(cur.ph!==P.ph){if(cur.ph==="cash"||cur.ph==="ft"||cur.ph==="fc")SND.play("go");else if(cur.ph==="cashEnd"||cur.ph==="cIntro")SND.play("buzz");else if(cur.ph==="end")SND.play(s.res.won?"win":"lose");return}
+ if(cur.ph==="h2h"&&cur.h!==P.h){if(h.st==="lock")SND.play("lock");else if(h.st==="reveal")SND.play(h.end==="home"?"home":h.end==="caught"?"caught":h.r.pok?"ok":"bad")}
+ if(cur.ph==="ft"&&f.st==="fb"&&(P.f!=="fb"||P.fq!==cur.fq))SND.play(f.last&&f.last.ok?"ok":"bad");
+ if(cur.ph==="fc"&&(cur.c!==P.c||cur.cq!==P.cq)){if(c.st==="fb")SND.play("step");else if(c.st==="push")SND.play("bad");else if(c.st==="pfb")SND.play(c.push&&c.push.ok?"ok":"bad");else if(c.st==="caught")SND.play("caught")}}
 
 const netErr=e=>{const t=e&&e.type;
  if(t==="browser-incompatible")return"הדפדפן הזה לא תומך בחיבור ישיר (WebRTC). נסו Chrome או Safari מעודכנים.";
